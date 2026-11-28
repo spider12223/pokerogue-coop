@@ -27,6 +27,7 @@ import { listenForAgain } from "#coop/link/again-answer";
 import { getLocalBuildIdentity, overridesAreDefaults } from "#coop/link/build-info";
 import { openCoopChallengePick } from "#coop/link/challenge-pick";
 import { getCoopName, setCoopName } from "#coop/link/display-name";
+import { inviteLinkFor } from "#coop/link/invite";
 import {
   type CoopLink,
   createRoom,
@@ -598,8 +599,32 @@ export function showJoinCode(code: string, cancel: () => void, waiting?: string,
   waiting ??= coopText("waitingForPartnerToJoin", "Your join code is {{code}}. Waiting for your partner…", {
     code,
   });
+  // A link that opens the game with the code filled in (D51), where a friend can open this page's address
+  const invite = copy ? inviteLinkFor(code) : null;
   const copyOption: OptionSelectItem[] = copy
     ? [
+        ...(invite === null
+          ? []
+          : [
+              {
+                label: coopText("copyInvite", "Copy invite link"),
+                keepOpen: true,
+                handler: () => {
+                  void copyText(invite).then(copied => {
+                    ui.showText(
+                      copied
+                        ? coopText("inviteCopied", "Copied the invite link. Waiting for your partner…")
+                        : coopText("codeNotCopied", "Could not copy. Your join code is {{code}}.", { code }),
+                      null,
+                      undefined,
+                      null,
+                      false,
+                    );
+                  });
+                  return true;
+                },
+              },
+            ]),
         {
           // The code goes to the clipboard, and the message says whether it did; the menu stays
           label: coopText("copyCode", "Copy code"),
@@ -1254,8 +1279,11 @@ function showNameForm(callbacks: CoopTitleCallbacks): void {
   );
 }
 
-/** Ask for the join code, connect and enter the lobby; cancel goes back to the co-op menu, as the name form does. */
-function showJoinForm(callbacks: CoopTitleCallbacks): void {
+/**
+ * Ask for the join code, connect and enter the lobby; cancel goes back to the co-op menu, as the name form does.
+ * @param code - What the field starts with: an invite link's code (D51); by default, the code that failed last
+ */
+export function showJoinForm(callbacks: CoopTitleCallbacks, code?: string): void {
   const { ui } = globalScene;
   void ui.setOverlayMode(
     UiMode.COOP_JOIN_FORM,
@@ -1265,7 +1293,7 @@ function showJoinForm(callbacks: CoopTitleCallbacks): void {
         () => void ui.revertMode().then(() => showCoopTitleMenu(callbacks)),
       ],
     },
-    lastFailedCode ?? "",
+    code ?? lastFailedCode ?? "",
   );
 }
 

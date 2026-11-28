@@ -30,6 +30,7 @@ export const PATCH_NOTES: readonly PatchNote[] = [
       "Mouse Highlight: how the option under the mouse is marked. Corners (the default), Long, Pulse, Classic, Glow or Bar.",
       "Mouse Cursor: the game's own pointer, on the whole page: an arrow, a Poké Ball or a glove. System brings back your computer's.",
       "Patch Notes: this list. Every update adds what is new and what got fixed.",
+      "Invite link: when you host on the website, Copy invite link gives you a link that opens the game for your friend with the join code filled in.",
     ],
     fixed: [
       "Patch Notes no longer covers the Source link at the bottom left of the title screen.",

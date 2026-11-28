@@ -8,7 +8,8 @@ import { speciesDataRegistry } from "#app/global-species-data-registry";
 import { activeOverrides } from "#app/overrides";
 import { Phase } from "#app/phase";
 import { bypassLogin } from "#constants/app-constants";
-import { type CoopTitleCallbacks, createCoopTitleOption } from "#coop/link/lobby";
+import { takeInvite } from "#coop/link/invite";
+import { type CoopTitleCallbacks, createCoopTitleOption, showJoinForm } from "#coop/link/lobby";
 import { startPlayAgain } from "#coop/link/play-again";
 import { tryAutoRejoin } from "#coop/save/rejoin";
 import { offerSaveBackup } from "#coop/save/save-backup-offer";
@@ -215,6 +216,11 @@ export class TitlePhase extends Phase {
     options.splice(newGameAt + 1, 0, coopOption);
     const config: OptionSelectModeConfig = { options, blockCancelButton: true };
     await ui.setMode(UiMode.TITLE, config);
+    // Co-op: a friend's invite link opens the Join form with its code filled in, once (D51)
+    const invite = takeInvite();
+    if (invite !== null) {
+      showJoinForm(this.coopCallbacks(), invite);
+    }
   }
 
   /** What the co-op lobby does once connected (to the starter select), or when cancelled (back to the title) */

@@ -16,6 +16,9 @@ export class MockInputText extends MockText {
 
   setCursorPosition(_value: number) {}
 
+  /** A form gives its first field the keyboard as it opens */
+  setFocus() {}
+
   scrollToBottom() {}
 
   resize(_width: number, _height: number) {}

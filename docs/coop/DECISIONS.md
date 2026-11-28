@@ -1495,6 +1495,21 @@ This will be consistent now with every new update. and also future bugs."
 - A click or a tap opens it with Click & Tap Controls or without (D49), as Source does; it is not in the game's
   menus, so keys alone do not reach it.
 
+## D51. Invite links
+
+Sam (2026-11-28), from the QoL list: "Do 1" (an invite link, idea scout 2026-10-28).
+
+- **The host's waiting screen** offers **Copy invite link** before **Copy code**: the page's address with the room code
+  (`?coop=ABC234`, the rest of the page's query left out). Not where only this computer opens the page (`localhost`,
+  `127.0.0.1`, `[::1]`: the Windows pack's own page, a dev server) nor off the web: there a link would reach nobody, and
+  **Copy code** stays. Not for a match either (D37: nobody types that code). `src/coop/link/invite.ts`.
+- **A page opened from one** reads the code as the game starts (`main.ts`), takes it off the address (a reload does not ask
+  again) and keeps it for the title screen, which opens the **Join** form with it filled in, once; the friend presses
+  Join (no join by itself). A code that cannot be a room's (4 to 12 letters and digits, as the client takes the "again"
+  code) is dropped, and is taken off the address all the same. Cancel goes on to the co-op menu, as from Join a game.
+- **Not done:** the Windows pack's host gets no link (its page is `127.0.0.1`; the pack copies the tunnel's address, and
+  the friend types the code), and no share sheet on phones.
+
 ## See also
 
 - [HOW-TO-PLAY.md](HOW-TO-PLAY.md): co-op for players.

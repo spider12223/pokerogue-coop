@@ -20,11 +20,12 @@ update brought and what got fixed. It is gold when there is an update you have n
 
 1. **Both:** on the title screen choose **Co-op**, then **Your name** and type the name your friend will see.
 2. **One of you hosts:** **Host a game**, then **Classic**, **Endless** or **Challenge** (pick the challenges, then
-   Start). A six-character code appears; **Copy code** puts it in the clipboard. Send it to your friend. (With
+   Start). A six-character code appears. On the website, **Copy invite link** copies a link that opens the game
+   for your friend with the code filled in; **Copy code** copies only the code. Send one to your friend. (With
    **3-Player Co-op (Beta)** on in the settings, Host a game first asks **2 players** or **3 players (Beta)**: see
    [Three players](#three-players-beta).)
-3. **The other joins:** **Join a game** and paste the code. You play the kind of run your friend chose; the starter select
-   says "Endless" when it is one.
+3. **The other joins:** open the invite link and press **Join**, or **Join a game** and paste the code. You play the
+   kind of run your friend chose; the starter select says "Endless" when it is one.
 
    **No friend to play with?** Choose **Find a partner** instead (on the website), then Classic or Endless: the game pairs
    you with the next player who is looking for the same kind of run, and you land on the starter select together. It may
