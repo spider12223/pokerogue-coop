@@ -1563,6 +1563,17 @@ export class PartyUiHandler extends MessageUiHandler {
     });
 
     this.optionsPointerHitAreas.setRows(configs);
+    // A list longer than the window (moves to remember…) scrolls with the mouse wheel, like UP / DOWN, as the option
+    // menus do (D49)
+    if (this.optionsScroll) {
+      this.optionsPointerHitAreas.setWheelHandler(direction => {
+        if (this.canHandlePartyPointer() && this.optionsMode) {
+          this.processInput(direction < 0 ? Button.UP : Button.DOWN);
+        }
+      });
+    } else {
+      this.optionsPointerHitAreas.clearWheel();
+    }
 
     this.partyPointerHitAreas?.clearOutside();
     this.partyPointerHitAreas?.clearRows();

@@ -33,7 +33,7 @@ export const PATCH_NOTES: readonly PatchNote[] = [
     ],
     fixed: [
       "Patch Notes no longer covers the Source link at the bottom left of the title screen.",
-      "The mouse wheel scrolls the Pokémon in the starter select.",
+      "The mouse wheel scrolls the Pokémon in the starter select, and long lists on the party screen, such as moves to remember.",
     ],
   },
   {
