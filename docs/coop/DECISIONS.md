@@ -1468,7 +1468,9 @@ Mouse and touch support by Adam Charron (the fork charrondev/pokerogue-coop, 202
   box's hold, and the right click's browser menu (blocked only while it is on).
 - **The on-screen keypad stays,** with its own Touch Controls setting (the fork removed it: that part was not taken).
 - **The wheel:** while it is on, the wheel scrolls the menu that is up; the co-op field zoom (D44) takes the wheel only
-  on the battle's own screens (message, command, fight, target, ball), which scroll nothing.
+  on the battle's own screens (message, command, fight, target, ball), which scroll nothing. The starter select's grid
+  takes it a row a notch, as the Pokédex's does, stopping at its top and last rows (the arrow keys go on to the filters
+  or wrap), and only while it is the screen on top (2026-11-28: it had no wheel handler, Sam's report).
 - The HP box hide buttons (D44) sit above the boxes' hold areas and keep their clicks.
 - `src/ui/utils/pointer-input.ts` (`pointerControlsOn`, `pressButton`), `pointer-hit-areas.ts`,
   `pointer-hit-area-sync.ts`, `global-pointer-router.ts`; the screens' own code in `src/ui/handlers`.
