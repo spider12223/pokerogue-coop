@@ -628,6 +628,8 @@ export class StarterSelectUiHandler extends MessageUiHandler {
       this.starterSelectCallback = args[0] as StarterSelectCallback;
 
       this.starterSelectContainer.setVisible(true);
+      // The mouse wheel scrolls the grid (D49)
+      this.gridPointerHitAreas?.setWheelHandler(direction => this.handleGridWheel(direction));
 
       this.starterPreferences = loadStarterPreferences();
       // Deep copy the JSON (avoid re-loading from disk)
@@ -2917,6 +2919,31 @@ export class StarterSelectUiHandler extends MessageUiHandler {
       this.setCursor(index);
     }
     this.processInput(Button.ACTION);
+  }
+
+  /**
+   * The mouse wheel, as on the Pokédex's grid: a row up or down, as the arrow keys go, but it stops at the top row (the up
+   * key would go on to the filters) and at the last one (the down key would wrap to the top); in an open filter list it
+   * moves through the list. Only while this screen is the one on top: the wheel is heard everywhere, and a menu over the
+   * grid (Add to Party…) scrolls itself.
+   */
+  private handleGridWheel(direction: -1 | 1): void {
+    if (!this.canHandlePointer() || !this.isPointerInputEnabled()) {
+      return;
+    }
+    if (this.filterMode && this.filterBar.openDropDown) {
+      this.processInput(direction < 0 ? Button.UP : Button.DOWN);
+      return;
+    }
+    if (!this.isGridFocused()) {
+      return;
+    }
+    const index = this.scrollCursor * COLUMNS + this.cursor;
+    const row = Math.floor(index / COLUMNS);
+    const rows = Math.ceil(this.filteredStarterIds.length / COLUMNS);
+    if (direction < 0 ? row > 0 : row < rows - 1 && index + COLUMNS < this.filteredStarterIds.length) {
+      this.processInput(direction < 0 ? Button.UP : Button.DOWN);
+    }
   }
 
   private updateFilterPointerHitAreas(): void {
