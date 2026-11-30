@@ -11,6 +11,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import type { Duplex } from "node:stream";
 import { type RawData, type WebSocket, WebSocketServer } from "ws";
 import { type ClientLogOptions, createClientLogHandler } from "./client-logs.ts";
+import { createInfiniteFusionFiles, INFINITE_FUSION_PATH, type SearchPlace } from "./infinite-fusion.ts";
 import { clientIp, DEFAULT_LIMITS, IpLimiter, ipTag, originAllowed, type RelayLimits } from "./limits.ts";
 import { MatchQueue } from "./matchmaker.ts";
 import {
@@ -83,6 +84,11 @@ export interface RelayServerOptions {
   path?: string;
   /** The client diagnostics log (D26, `POST <path>/log`); off unless `enabled` */
   clientLogs?: ClientLogOptions;
+  /**
+   * The Windows pack (D52): where Infinite Fusion's folder is looked for on this computer, whose sprite credits and sheets
+   * are then handed to this computer's page at `/infinite-fusion/`. Without it, nothing is served there.
+   */
+  infiniteFusion?: readonly SearchPlace[];
   /** Injected for tests. */
   now?: () => number;
   log?: (message: string) => void;
@@ -162,6 +168,8 @@ export function startRelayServer(options: RelayServerOptions): Promise<RelayServ
   const files: StaticHandler | null =
     options.staticDir === undefined ? null : createStaticHandler({ root: options.staticDir });
   const clientLog = createClientLogHandler({ ...options.clientLogs, allowedOrigins, now, log });
+  const fusionFiles =
+    options.infiniteFusion === undefined ? null : createInfiniteFusionFiles(options.infiniteFusion, now, log);
 
   const sockets = new Map<string, RoomSockets>();
   /** The matchmaking queue (D37): its players have their own connections, outside the rooms */
@@ -273,6 +281,10 @@ export function startRelayServer(options: RelayServerOptions): Promise<RelayServ
     }
     if (pathname === `${path}/online`) {
       answerPlayersOnline(request, response);
+      return;
+    }
+    if (fusionFiles !== null && pathname.startsWith(INFINITE_FUSION_PATH)) {
+      fusionFiles(request, response, pathname).catch(() => response.destroy());
       return;
     }
     if (files === null) {

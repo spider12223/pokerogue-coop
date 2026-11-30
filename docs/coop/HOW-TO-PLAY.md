@@ -230,7 +230,8 @@ one with `Game.exe`), or a folder it is in, and the game finds it. A fused Poké
 summary to see who drew it. Shiny Pokémon and other forms (Megas, Pikachu's costumes) keep the usual look. The
 sprites are read from your folder on your screen only: nothing is uploaded, and your partner sees their own. Chrome
 and Edge remember the folder (after a restart they ask once, on your first key press or click); in other browsers,
-turn the option on again each visit.
+turn the option on again each visit. With the Windows pack, the game finds Infinite Fusion by itself when it is in
+your Downloads, Desktop or Documents, or next to the pack's folder: no folder to pick.
 
 **The chat** is there in every co-op game. Swear words and links are hidden, for both of you, and **Mute** in the chat
 hides your partner's messages. Drag the chat by its title bar or its button to put it anywhere on the screen (your browser

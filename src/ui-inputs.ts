@@ -11,7 +11,9 @@ import { GameSpeed } from "#enums/game-speed";
 import { UiMode } from "#enums/ui-mode";
 import { SettingsAudioUiHandler } from "#ui/audio-settings-ui-handler";
 import { GameChallengesUiHandler } from "#ui/challenges-select-ui-handler";
+import { SettingsCoopUiHandler } from "#ui/coop-settings-ui-handler";
 import { SettingsDisplayUiHandler } from "#ui/display-settings-ui-handler";
+import { SettingsExperimentalUiHandler } from "#ui/experimental-settings-ui-handler";
 import { SettingsGamepadUiHandler } from "#ui/gamepad-settings-ui-handler";
 import { GeneralSettingsUiHandler } from "#ui/general-settings-ui-handler";
 import { SettingsKeyboardUiHandler } from "#ui/keyboard-settings-ui-handler";
@@ -245,6 +247,9 @@ export class UiInputs {
       SettingsAudioUiHandler,
       SettingsGamepadUiHandler,
       SettingsKeyboardUiHandler,
+      // Co-op fork (D47, D53): the next and previous tab buttons work in the Co-op and Experimental tabs too
+      SettingsCoopUiHandler,
+      SettingsExperimentalUiHandler,
     ];
     const uiHandler = globalScene.ui?.getHandler();
     if (whitelist.some(handler => uiHandler instanceof handler)) {

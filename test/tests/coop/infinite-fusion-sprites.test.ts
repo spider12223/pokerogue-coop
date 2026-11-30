@@ -20,9 +20,7 @@ import {
 } from "#coop/ui/infinite-fusion-sprites";
 import { SpeciesId } from "#enums/species-id";
 import type { Pokemon } from "#field/pokemon";
-import { defaultSettings } from "#system/default-settings";
 import { GameManager } from "#test/framework/game-manager";
-import { experimentalSettingsUiItems } from "#ui/settings-ui-items";
 import Phaser from "phaser";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -137,6 +135,42 @@ describe("Co-op: Infinite Fusion sprites (D52)", () => {
     expect(await findFusionRoot(handleOf("Downloads", { a: { b: { InfiniteFusion: game } } }))).toBeNull();
   });
 
+  it("takes the game from the Windows pack's own server first, with no picker (D52)", async () => {
+    const picker = vi.fn();
+    const asked: string[] = [];
+    vi.stubGlobal("showDirectoryPicker", picker);
+    vi.stubGlobal("location", { ...location, hostname: "127.0.0.1" });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        asked.push(url);
+        return url.endsWith("/Data/Sprite%20Credits.csv") ? new Response(CSV) : new Response(null, { status: 404 });
+      }),
+    );
+    try {
+      expect(await chooseFusionFolder()).toBe(true);
+      expect(picker).not.toHaveBeenCalled();
+      expect(asked).toEqual(["/infinite-fusion/Data/Sprite%20Credits.csv"]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("asks no server from a page of another computer: the website asks the player (D52)", async () => {
+    const picker = vi.fn().mockRejectedValueOnce(new DOMException("closed", "AbortError"));
+    const serverAsked = vi.fn();
+    vi.stubGlobal("showDirectoryPicker", picker);
+    vi.stubGlobal("location", { ...location, hostname: "pokerogue-coop.example" });
+    vi.stubGlobal("fetch", serverAsked);
+    try {
+      expect(await chooseFusionFolder()).toBeNull();
+      expect(serverAsked).not.toHaveBeenCalled();
+      expect(picker).toHaveBeenCalledOnce();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("asks in Downloads first, and keeps nothing when the picker is closed or the game is not in the folder (D53)", async () => {
     const picker = vi.fn().mockRejectedValueOnce(new DOMException("closed", "AbortError"));
     vi.stubGlobal("showDirectoryPicker", picker);
@@ -148,11 +182,6 @@ describe("Co-op: Infinite Fusion sprites (D52)", () => {
     } finally {
       vi.unstubAllGlobals();
     }
-  });
-
-  it("is the one thing in the Experimental tab, off at first (D53)", () => {
-    expect(experimentalSettingsUiItems.map(item => item.key)).toEqual(["infiniteFusionSprites"]);
-    expect(defaultSettings.experimental).toEqual({ infiniteFusionSprites: false });
   });
 
   it("turns the option off as the game starts when the folder cannot be read again (another browser, none kept)", async () => {

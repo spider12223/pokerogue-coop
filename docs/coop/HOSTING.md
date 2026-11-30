@@ -165,6 +165,7 @@ All optional; the defaults suit a game among friends.
 | `MAX_BUFFERED_BYTES` | 4 MiB | what may wait to be sent to one player who does not read; frames over it are dropped (the clients resend), and a player who keeps not reading is cut (the seat is kept) |
 | `MAX_ROOMS` | 1000 | rooms in all |
 | `IDLE_ROOM_MS` | 1800000 | a room without a game frame for this long is closed |
+| `INFINITE_FUSION` | off | `1` (the Windows pack sets it): the server looks for Pokémon Infinite Fusion on its own computer and hands that game's sprite credits and sheets to this computer's page only, at `/infinite-fusion/` (D52). Leave it off on a server others use |
 
 The relay does not log messages, tokens or addresses (a short salted hash stands for an address).
 

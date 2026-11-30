@@ -16,7 +16,7 @@ export const INVITE_PARAM = "coop";
 /** A room code as the relays draw them (`coop-server/src/relay-protocol.ts`), with room to spare for a self-hosted relay */
 const INVITE_CODE = /^[A-Z0-9]{4,12}$/;
 /** Addresses only this computer opens (the Windows pack's own page, a dev server): an invite from one would reach nobody */
-const LOOPBACK: ReadonlySet<string> = new Set(["localhost", "127.0.0.1", "[::1]", "::1"]);
+export const LOOPBACK: ReadonlySet<string> = new Set(["localhost", "127.0.0.1", "[::1]", "::1"]);
 
 /** The parts of a page's address an invite needs (the page's `location` by default) */
 export interface PageAddress {

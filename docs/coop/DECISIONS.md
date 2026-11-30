@@ -1539,6 +1539,16 @@ work with no licence for reuse, so this game ships none of them: each player's g
 - **Remembered:** Chrome and Edge keep the folder (a directory handle in IndexedDB); once closed, they ask again on the
   first key press or click ("Allow on every visit" ends that). Other browsers have no handles: the option is off at the
   next visit, and turning it on asks for the folder again.
+- **The Windows pack finds it by itself** (Sam: "It should auto detect if it can"): the pack's own server
+  (`INFINITE_FUSION=1` from its start script) looks for the folder with `Data/Sprite Credits.csv` as it starts: in
+  Downloads, Desktop and Documents (OneDrive's too), two folders down; the home folder and `C:\` one down; `C:\Games` and
+  the folder the pack was unzipped in, two down; at most 2000 folders a place; again a minute later, when the page asks,
+  if it was not there. It answers `GET /infinite-fusion/<path>` with the credits or a head's sheet (`{head}/{head}.png`,
+  digits only) and nothing else, and only to this computer's page: from a loopback address, to a loopback Host, without
+  the tunnel's headers (`X-Forwarded-For`, `CF-Connecting-IP`) and not from another site (`Sec-Fetch-Site`). The friend's
+  requests come through the tunnel with its address as Host, so they never get the host's files. A page this computer
+  opens tries that server before any picker, at start and when the option is turned on; the website's page never asks.
+  Where the folder was found is not logged (the path has the player's name in it). `coop-server/src/infinite-fusion.ts`.
 
 ## D53. The Experimental tab
 
@@ -1555,6 +1565,9 @@ For now, only keep the co-op fusion."
   clicked. `src/ui/containers/tab-menu.ts`, `src/ui/settings/settings-pointer.ts`.
 - **Game speed keys:** they do nothing in the Co-op and Experimental tabs, as in the other tabs (the Co-op tab had been
   left out of `SETTINGS_UI_MODES`).
+- **Tab buttons:** the previous and next tab buttons (F, R; a pad's LB, RB) reach a screen only if it is on the list in
+  `UiInputs.buttonCycleOption`; the Co-op tab never was, so they did nothing there, and Experimental, after it, could
+  not be reached by them. Both are on it.
 
 ## See also
 

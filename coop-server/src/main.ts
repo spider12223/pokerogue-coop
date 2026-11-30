@@ -4,7 +4,9 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+import { homedir } from "node:os";
 import { DEFAULT_MAX_DIR_BYTES } from "./client-logs.ts";
+import { usualPlaces } from "./infinite-fusion.ts";
 import { DEFAULT_LIMITS, type RelayLimits } from "./limits.ts";
 import { DEFAULT_HOLD_MS } from "./relay-protocol.ts";
 import { startRelayServer } from "./relay-server.ts";
@@ -66,6 +68,9 @@ const clientLogs = {
 const log = (line: string): void => console.log(`${new Date().toISOString()} ${line}`);
 
 const host = process.env["HOST"];
+// Infinite Fusion's folder on this computer, for this computer's page (D52): only the Windows pack asks, INFINITE_FUSION=1
+const infiniteFusion =
+  process.env["INFINITE_FUSION"] === "1" ? usualPlaces(homedir(), process.env, staticDir) : undefined;
 const relay = await startRelayServer({
   port,
   ...(host === undefined || host === "" ? {} : { host }),
@@ -75,6 +80,7 @@ const relay = await startRelayServer({
   allowedOrigins,
   trustProxy: trustProxyFromEnv(process.env["TRUST_PROXY"]),
   clientLogs,
+  ...(infiniteFusion === undefined ? {} : { infiniteFusion }),
   log,
 });
 console.log(

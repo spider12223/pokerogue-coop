@@ -7,6 +7,7 @@
 import { eventBus } from "#app/event-bus";
 import { globalScene } from "#app/global-scene";
 import { settings } from "#app/global-settings-manager";
+import { LOOPBACK } from "#coop/link/invite";
 import { coopText } from "#coop/ui/text";
 import type { Pokemon } from "#field/pokemon";
 import type { SettingsUpdateEventArgs } from "#types/event-bus-types";
@@ -16,7 +17,8 @@ import type { SettingsUpdateEventArgs } from "#types/event-bus-types";
  * Infinite Fusion Sprites), and a fused Pokémon whose pair has a sprite of its own there is drawn with it, read from that
  * folder in the player's browser. Nothing of Infinite Fusion is in this game or sent anywhere; the artist is credited.
  * A web page cannot look through a player's files by itself: the picker opens in Downloads, and the game is found in the
- * folder picked or one inside it (D53).
+ * folder picked or one inside it (D53). The Windows pack's own server finds the game on its computer, so its page picks
+ * nothing (`coop-server/src/infinite-fusion.ts`).
  *
  * Only the first two generations for now: Infinite Fusion numbers them as the national Pokédex does
  * (`Data/pokedex/all_entries.json`); its later Pokémon follow its own order, kept in a file this game cannot read.
@@ -266,6 +268,25 @@ export async function findFusionRoot(picked: FileSystemDirectoryHandle): Promise
   return null;
 }
 
+/** Where the Windows pack's server hands over the game's files, by their path in its folder (D52) */
+const PACK_FILES = "/infinite-fusion/";
+
+/**
+ * The game's folder as the Windows pack's own server finds it on this computer (`coop-server/src/infinite-fusion.ts`);
+ * only a page this computer opens asks, as the pack's is
+ */
+const packFolder: FusionFolder = async path => {
+  if (!LOOPBACK.has(location.hostname)) {
+    return null;
+  }
+  try {
+    const response = await fetch(PACK_FILES + path.map(encodeURIComponent).join("/"));
+    return response.ok ? await response.blob() : null;
+  } catch {
+    return null;
+  }
+};
+
 interface DirectoryPicker {
   showDirectoryPicker?: (options?: {
     id?: string;
@@ -280,12 +301,15 @@ interface ReadPermission {
 }
 
 /**
- * Ask for Infinite Fusion's folder. Called right on the key press that turns the option on: a browser opens its picker only
- * then, in Downloads the first time and where the player picked last after that. A browser with directory handles
- * remembers the folder for the next visit (D52).
+ * Ask for Infinite Fusion's folder, unless the Windows pack's server found it. Called right on the key press that turns the
+ * option on: a browser opens its picker only then, in Downloads the first time and where the player picked last after
+ * that. A browser with directory handles remembers the folder for the next visit (D52).
  * @returns Whether Infinite Fusion was found in the folder given; `null` if none was given
  */
 export async function chooseFusionFolder(): Promise<boolean | null> {
+  if (await useFusionFolder(packFolder)) {
+    return true;
+  }
   const picker = (window as unknown as DirectoryPicker).showDirectoryPicker;
   if (picker !== undefined) {
     let picked: FileSystemDirectoryHandle;
@@ -318,11 +342,12 @@ function pickFolderFiles(): Promise<File[] | null> {
 }
 
 /**
- * As the game starts, with the option on: the folder given before. Chrome and Edge keep it (once closed, they ask again on
- * the player's first key press or click); elsewhere the option is turned off, and turning it on asks for the folder again.
+ * As the game starts, with the option on: the folder the Windows pack's server found, or the one given before. Chrome and
+ * Edge keep it (once closed, they ask again on the player's first key press or click); elsewhere the option is turned off,
+ * and turning it on asks for the folder again.
  */
 export async function restoreFusionFolder(): Promise<void> {
-  if (!settings.experimental.infiniteFusionSprites) {
+  if (!settings.experimental.infiniteFusionSprites || (await useFusionFolder(packFolder))) {
     return;
   }
   let handle: FileSystemDirectoryHandle | null = null;

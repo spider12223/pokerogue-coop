@@ -28,11 +28,15 @@ export const PATCH_NOTES: readonly PatchNote[] = [
     new: [
       "Experimental: a new settings tab where new fun things start out, each off until you turn it on.",
       "Infinite Fusion Sprites (Settings > Experimental): if you have Pokémon Infinite Fusion on your computer, turn it on and pick its folder, or a folder it is in (the picker opens in Downloads). Fused Pokémon of the first two generations are then drawn with that game's sprites, read from your folder. Hover the fusion icon on a Pokémon's summary to see who drew it.",
+      "With the Windows pack there is no folder to pick: the game finds Infinite Fusion by itself in your Downloads, Desktop or Documents, or next to the pack's folder. Its files stay on your PC; your friend never gets them.",
     ],
     changed: [
       "When the settings tabs don't all fit across the top, the ones around the open tab show, and the buttons at both ends go on to the others.",
     ],
-    fixed: ["The game speed keys no longer change the speed while the Co-op settings tab is open."],
+    fixed: [
+      "The game speed keys no longer change the speed while the Co-op settings tab is open.",
+      "The previous and next tab buttons (F and R, or a gamepad's bumpers) work in the Co-op settings tab too.",
+    ],
   },
   {
     date: "2026-11-28",

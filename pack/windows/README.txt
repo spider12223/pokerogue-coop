@@ -23,6 +23,9 @@ Good to know
 - Nothing is installed. To remove it, delete this folder.
 - Logs are in the "logs" folder if something does not work.
 - Only this PC: run "Start.bat -NoTunnel" from a command prompt.
+- Have Pokemon Infinite Fusion on this PC (in Downloads, Desktop, Documents or next to
+  this folder)? Turn on Settings > Experimental > Infinite Fusion Sprites: the game finds
+  it by itself. Its files stay on your PC; your friend never gets them.
 
 How to play: https://github.com/spider12223/pokerogue-coop/blob/coop/docs/coop/HOW-TO-PLAY.md
 Source code and licences: see SOURCE.txt.

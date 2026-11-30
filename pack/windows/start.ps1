@@ -79,6 +79,8 @@ $env:PORT = "$port"
 $env:HOST = "127.0.0.1"
 $env:STATIC_DIR = $game
 $env:NODE_ENV = "production"
+# Infinite Fusion Sprites (Settings > Experimental): the server finds that game's folder on this PC, for this PC's page only
+$env:INFINITE_FUSION = "1"
 
 Say "Starting the game server..."
 $serverProcess = Start-Process -FilePath $node -ArgumentList "`"$server`"" -NoNewWindow -PassThru `
