@@ -59,6 +59,7 @@ const defaultDisplaySettings: DisplaySettings = {
   enableMoveAnimations: true,
   enableMoveInfo: true,
   hideUsername: false,
+  infiniteFusionSprites: false,
   moneyFormat: MoneyFormat.NORMAL,
   shopCursorTarget: ShopCursorTarget.REWARDS,
   shopOverlayOpacity: 0.8,

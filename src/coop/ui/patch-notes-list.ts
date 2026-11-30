@@ -24,6 +24,12 @@ export interface PatchNote {
 
 export const PATCH_NOTES: readonly PatchNote[] = [
   {
+    date: "2026-11-30",
+    new: [
+      "Infinite Fusion Sprites (Settings > Display): if you have Pokémon Infinite Fusion on your computer, pick its folder and fused Pokémon of the first two generations are drawn with that game's sprites, read from your folder. Hover the fusion icon on a Pokémon's summary to see who drew it.",
+    ],
+  },
+  {
     date: "2026-11-28",
     new: [
       "Click & Tap Controls (Settings > General): play with the mouse or by tapping. Point at an option to pick it, click to choose, right click to go back, hold to open the menu or to see a Pokémon's stats on its HP box, and scroll long lists with the wheel.",

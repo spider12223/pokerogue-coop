@@ -1,9 +1,11 @@
+import { eventBus } from "#app/event-bus";
 import { globalScene } from "#app/global-scene";
 import { settings } from "#app/global-settings-manager";
 import { coopText } from "#coop/ui/text";
 import { Button } from "#enums/buttons";
 import { TextStyle } from "#enums/text-style";
 import { UiMode } from "#enums/ui-mode";
+import type { SettingsUpdateEventArgs } from "#types/event-bus-types";
 import type { MappingSettingName } from "#types/inputs";
 import type { SettingsCategory, SettingsUiItem } from "#types/settings";
 import type { ConfirmModeConfig, InputsIcons } from "#types/ui-types";
@@ -239,6 +241,16 @@ export class BaseSettingsUiHandler extends MessageUiHandler {
     this.setScrollCursor(0);
 
     this.settingsContainer.setVisible(false);
+
+    // Co-op fork: a value changed from elsewhere is shown, such as a setting that turns itself off again (Infinite Fusion
+    // Sprites without that game's folder, D52)
+    eventBus.on("settings/update/success", ({ category, key, value }: SettingsUpdateEventArgs) => {
+      const index = this.uiItems.findIndex(item => item.key === key);
+      const cursor = this.uiItems[index]?.options.findIndex(option => option.value === value) ?? -1;
+      if (category === this.category && cursor !== -1 && cursor !== this.optionCursors[index]) {
+        this.setOptionCursor(index, cursor, false);
+      }
+    });
   }
 
   /** Switch to the settings tab at the given index of {@linkcode settingsTabs} */

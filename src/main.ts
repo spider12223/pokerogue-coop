@@ -27,6 +27,8 @@ async function startGame(): Promise<void> {
   (await import("#ui/mouse-cursors")).applySiteCursor();
   // (a friend's invite link: its code is kept for the title screen and taken off the address, D51)
   (await import("#coop/link/invite")).takeInviteFromAddress();
+  // (the Infinite Fusion folder given on an earlier visit, if the browser still lets the page read it, D52)
+  void (await import("#coop/ui/infinite-fusion-sprites")).restoreFusionFolder();
   const audioManager = await initGlobalAudioManager();
   // `window.__coop` for the end-to-end test and debugging. `import.meta.env.DEV` is replaced by `false` in every build,
   // and so is `VITE_COOP_E2E` unless the image for the browser tests asks for it (D22), so the module is not even emitted

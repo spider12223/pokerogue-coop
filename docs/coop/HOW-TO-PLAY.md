@@ -219,6 +219,14 @@ report button, the mouse wheel zoom and more. It only changes your screen, never
 is. A hidden box leaves its type and a closed eye at the screen's edge: click the eye to bring the box back. Your
 browser remembers both.
 
+**Infinite Fusion sprites:** if you have Pokémon Infinite Fusion on your computer, turn on **Menu > Settings > Display >
+Infinite Fusion Sprites** and pick its folder (the one with `Game.exe`). A fused Pokémon of the first two generations
+(Bulbasaur to Celebi) is then drawn with that game's sprite of the pair, when it has one; hover the fusion icon on its
+summary to see who drew it. Shiny Pokémon and other forms (Megas, Pikachu's costumes) keep the usual look. The
+sprites are read from your folder on your screen only: nothing is uploaded, and your partner sees their own. Chrome
+and Edge remember the folder (after a restart they ask once, on your first key press or click); in other browsers,
+turn the option on again each visit.
+
 **The chat** is there in every co-op game. Swear words and links are hidden, for both of you, and **Mute** in the chat
 hides your partner's messages. Drag the chat by its title bar or its button to put it anywhere on the screen (your browser
 remembers the spot); double-click the title bar to put it back. A message that arrives while the chat is closed shows under the Chat button for a few

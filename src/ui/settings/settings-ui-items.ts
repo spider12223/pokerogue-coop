@@ -394,6 +394,12 @@ export const displaySettingUiItems: SettingsUiItem<DisplaySettingsKey>[] = [
     options: useOnOffOptions(),
   },
   {
+    // D52: on asks for the player's Infinite Fusion folder (src/coop/ui/infinite-fusion-sprites.ts)
+    key: "infiniteFusionSprites",
+    label: coopText("infiniteFusionSetting", "Infinite Fusion Sprites"),
+    options: useOnOffOptions(),
+  },
+  {
     key: "typeHintsMode",
     label: t("settings:typeHints"),
     options: [

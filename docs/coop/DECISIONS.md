@@ -1510,6 +1510,32 @@ Sam (2026-11-28), from the QoL list: "Do 1" (an invite link, idea scout 2026-10-
 - **Not done:** the Windows pack's host gets no link (its page is `127.0.0.1`; the pack copies the tunnel's address, and
   the friend types the code), and no share sheet on phones.
 
+## D52. Infinite Fusion sprites
+
+Sam (2026-11-30): "let's take it from the local data of the players". Pokémon Infinite Fusion's sprites are its artists'
+work with no licence for reuse, so this game ships none of them: each player's game reads their own copy.
+
+- **Turning it on:** Settings > Display > **Infinite Fusion Sprites** (off by default) opens the browser's folder picker;
+  the player picks Infinite Fusion's folder (the one with `Game.exe`). A folder without `Data/Sprite Credits.csv` is not
+  taken: the option turns off again, with a line saying so. Nothing is uploaded or sent to the partner; a partner
+  without the option sees PokeRogue's look. `src/coop/ui/infinite-fusion-sprites.ts`.
+- **Which Pokémon:** a fused one whose pair has a sprite of its own in the credits (head = PokeRogue's base species,
+  body = the fusion species, as both games build the name; the plain sprite, not an alternate). Only the first two
+  generations (1 to 251): Infinite Fusion numbers them as the national Pokédex, and its own order past them is in a
+  file this game cannot read. Not a shiny (its colors are kept), not another form (form 0 on both sides: Megas,
+  Gigantamax, Pikachu's costumes, Unown's letters keep PokeRogue's look), not one shown as another (Transform,
+  Illusion).
+- **Drawing:** the pair's 96-pixel cell (at the body's number, 20 to a row, on the head's sheet
+  `Graphics/CustomBattlers/spritesheets/spritesheets_custom/{head}/{head}.png`), trimmed to what is drawn, made a
+  texture once a pair. Still, as in Infinite Fusion; ours are mirrored (Infinite Fusion has no back sprites and turns
+  the front one). PokeRogue's fusion recolor is off for it. Looked for again on splicing, unsplicing, evolving, form
+  changes and the option turned on or off.
+- **Credit:** hovering the fusion icon on the summary names the artist ("Sprite: {{artist}} (Infinite Fusion)").
+- **Newest sprites:** the player's copy's. Infinite Fusion puts a newer sheet in the same place as it is played.
+- **Remembered:** Chrome and Edge keep the folder (a directory handle in IndexedDB); once closed, they ask again on the
+  first key press or click ("Allow on every visit" ends that). Other browsers have no handles: the option is off at the
+  next visit, and turning it on asks for the folder again.
+
 ## See also
 
 - [HOW-TO-PLAY.md](HOW-TO-PLAY.md): co-op for players.

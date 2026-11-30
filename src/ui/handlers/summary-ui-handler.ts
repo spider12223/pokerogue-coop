@@ -5,6 +5,7 @@ import { settings } from "#app/global-settings-manager";
 import { speciesDataRegistry } from "#app/global-species-data-registry";
 import { getStarterValueFriendshipCap } from "#balance/starters";
 import { isCoop } from "#coop/session";
+import { coopText } from "#coop/ui/text";
 import { getLevelRelExp, getLevelTotalExp } from "#data/exp";
 import { getGenderColor, getGenderSymbol } from "#data/gender";
 import { getNatureName, getNatureStatMultiplier } from "#data/nature";
@@ -406,7 +407,13 @@ export class SummaryUiHandler extends UiHandler {
     );
 
     const spriteKey = this.pokemon.getSpriteKey(true);
-    this.pokemonSprite.play(spriteKey);
+    // Co-op fork (D52): the pair's Infinite Fusion sprite, as on the field
+    const fused = this.pokemon.infiniteFusion;
+    if (fused !== null && globalScene.textures.exists(fused.key)) {
+      this.pokemonSprite.stop().setTexture(fused.key);
+    } else {
+      this.pokemonSprite.play(spriteKey);
+    }
 
     this.pokemonSprite
       .setRenderNodeData(globalScene.spriteSubmitter, "teraColor", getTypeRgb(this.pokemon.getTeraType()))
@@ -435,7 +442,12 @@ export class SummaryUiHandler extends UiHandler {
       this.splicedIcon.on("pointerover", () =>
         globalScene.ui.showTooltip(
           "",
-          `${this.pokemon?.species.getName(this.pokemon.formIndex)}/${this.pokemon?.fusionSpecies?.getName(this.pokemon?.fusionFormIndex)}`,
+          `${this.pokemon?.species.getName(this.pokemon.formIndex)}/${this.pokemon?.fusionSpecies?.getName(this.pokemon?.fusionFormIndex)}${
+            // Co-op fork (D52): the artist of an Infinite Fusion sprite
+            this.pokemon?.infiniteFusion
+              ? `\n${coopText("infiniteFusionCredit", "Sprite: {{artist}} (Infinite Fusion)", { artist: this.pokemon.infiniteFusion.artist })}`
+              : ""
+          }`,
           true,
         ),
       );

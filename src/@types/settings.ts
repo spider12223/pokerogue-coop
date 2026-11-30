@@ -109,6 +109,8 @@ export interface DisplaySettings {
   enableMoveAnimations: boolean;
   enableMoveInfo: boolean;
   hideUsername: boolean;
+  /** Co-op fork (D52): fused Pokémon drawn with their Infinite Fusion sprite, from the player's own copy of that game */
+  infiniteFusionSprites: boolean;
   language?: string;
   moneyFormat: MoneyFormat;
   shopCursorTarget: ShopCursorTarget;

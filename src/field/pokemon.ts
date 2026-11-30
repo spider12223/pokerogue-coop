@@ -32,6 +32,7 @@ import { getCoopSession, isCoop } from "#coop/session";
 import { drawUniquePokemonId } from "#coop/sync/pokemon-id";
 import { ownerSeat, simAccount, writesForPokemon } from "#coop/sync/sim-account";
 import { boxResized, placeHideEye, syncHideButton } from "#coop/ui/box-hide";
+import { type InfiniteFusionSprite, infiniteFusionSpriteOf } from "#coop/ui/infinite-fusion-sprites";
 import {
   hideTeammateBar,
   inBattleOfThree,
@@ -340,6 +341,9 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
   public usedTMs: MoveId[] = [];
 
   private shinySparkle: Phaser.GameObjects.Sprite;
+
+  /** Co-op fork (D52): the pair's Infinite Fusion sprite it is drawn with, from the player's own folder; on this screen only */
+  public infiniteFusion: InfiniteFusionSprite | null = null;
 
   /** Stat stages queued by berry eating to be run in a single phase */
   // TODO: Doing it this way to touch modifiers as little as possible, may not be ideal permanent solution
@@ -889,6 +893,9 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
         });
       }
     }
+    // Co-op fork (D52): the pair's Infinite Fusion sprite, if the player gave that game's folder and the pair has one
+    this.infiniteFusion = await infiniteFusionSpriteOf(this);
+
     // With everything loaded, now begin playing the animation.
     this.playAnim();
 
@@ -1268,7 +1275,31 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
   }
 
   playAnim(): void {
+    // Co-op fork (D52): the pair's still Infinite Fusion sprite, turned to face the field from our side
+    const fused = this.infiniteFusion;
+    const sprites = [this.getSprite(), this.getTintSprite()];
+    if (fused !== null && globalScene.textures.exists(fused.key)) {
+      for (const sprite of sprites) {
+        sprite?.stop().setTexture(fused.key).setFlipX(this.isPlayer());
+      }
+      return;
+    }
+    for (const sprite of sprites) {
+      if (sprite?.flipX) {
+        sprite.setFlipX(false);
+      }
+    }
     this.playSprite(this.getSprite(), this.getTintSprite(), this.getBattleSpriteKey());
+  }
+
+  /** Co-op fork (D52): look for the pair's Infinite Fusion sprite again (spliced, unspliced, the option turned on or off) */
+  async redrawInfiniteFusion(): Promise<void> {
+    const before = this.infiniteFusion;
+    this.infiniteFusion = await infiniteFusionSpriteOf(this);
+    if (this.infiniteFusion !== before) {
+      this.updateFusionPalette();
+      this.playAnim();
+    }
   }
 
   getFieldPositionOffset(): [number, number] {
@@ -5581,7 +5612,8 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
   }
 
   updateFusionPalette(ignoreOverride?: boolean): void {
-    if (!this.getFusionSpeciesForm(ignoreOverride)) {
+    // (an Infinite Fusion sprite has its own colors, D52)
+    if (!this.getFusionSpeciesForm(ignoreOverride) || this.infiniteFusion !== null) {
       [this.getSprite(), this.getTintSprite()]
         .filter(s => !!s)
         .forEach(s => {
@@ -6676,6 +6708,7 @@ export class PlayerPokemon extends Pokemon {
       );
     pokemon.destroy();
     this.updateFusionPalette();
+    void this.redrawInfiniteFusion();
   }
 
   unfuse(): Promise<void> {
@@ -6684,6 +6717,7 @@ export class PlayerPokemon extends Pokemon {
 
       this.updateInfo(true).then(() => resolve());
       this.updateFusionPalette();
+      void this.redrawInfiniteFusion();
     });
   }
 
