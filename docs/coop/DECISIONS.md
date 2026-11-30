@@ -1515,10 +1515,14 @@ Sam (2026-11-28), from the QoL list: "Do 1" (an invite link, idea scout 2026-10-
 Sam (2026-11-30): "let's take it from the local data of the players". Pokémon Infinite Fusion's sprites are its artists'
 work with no licence for reuse, so this game ships none of them: each player's game reads their own copy.
 
-- **Turning it on:** Settings > Display > **Infinite Fusion Sprites** (off by default) opens the browser's folder picker;
-  the player picks Infinite Fusion's folder (the one with `Game.exe`). A folder without `Data/Sprite Credits.csv` is not
-  taken: the option turns off again, with a line saying so. Nothing is uploaded or sent to the partner; a partner
-  without the option sees PokeRogue's look. `src/coop/ui/infinite-fusion-sprites.ts`.
+- **Turning it on:** Settings > Experimental > **Infinite Fusion Sprites** (off by default, D53) opens the browser's
+  folder picker, in Downloads the first time (then where the player picked last). The game is found in the folder picked
+  or inside it: the one with `Data/Sprite Credits.csv`, nearest the top, at most two folders down with a directory
+  picker (400 folders looked into at most), at any depth among the files another browser gives. A web page cannot look
+  through a player's files by itself, and Chrome does not let a page open the whole of Downloads, Desktop or Documents,
+  so the player picks the game's folder or one it is in (a Games folder). Without it, the option turns off again with a
+  line saying so; closing the picker turns it off quietly. Nothing is uploaded or sent to the partner; a partner without
+  the option sees PokeRogue's look. `src/coop/ui/infinite-fusion-sprites.ts`.
 - **Which Pokémon:** a fused one whose pair has a sprite of its own in the credits (head = PokeRogue's base species,
   body = the fusion species, as both games build the name; the plain sprite, not an alternate). Only the first two
   generations (1 to 251): Infinite Fusion numbers them as the national Pokédex, and its own order past them is in a
@@ -1535,6 +1539,22 @@ work with no licence for reuse, so this game ships none of them: each player's g
 - **Remembered:** Chrome and Edge keep the folder (a directory handle in IndexedDB); once closed, they ask again on the
   first key press or click ("Allow on every visit" ends that). Other browsers have no handles: the option is off at the
   next visit, and turning it on asks for the folder again.
+
+## D53. The Experimental tab
+
+Sam (2026-11-30): "make a new tab in the settings called experimental. This is where we'll keep all new fun stuff in.
+For now, only keep the co-op fusion."
+
+- **The tab:** Settings > **Experimental**, after Co-op (its name is upstream's `settings:experimental`, so it is in
+  every language). Its own category of settings (`settings.experimental`, saved with the others, everything off at
+  first); a new fun thing starts here and may move to another tab once it is settled. Today: Infinite Fusion Sprites
+  (D52), moved from Display before it shipped. `src/ui/settings/experimental-settings-ui-handler.ts`.
+- **The header:** seven tab names do not fit across the settings header (in English they need about 279 of its 272
+  pixels with no room between them). When they do not all fit, it shows as many as fit around the open tab, at least 8
+  pixels apart; the previous and next tab buttons at its ends go on to the others, and only the names shown can be
+  clicked. `src/ui/containers/tab-menu.ts`, `src/ui/settings/settings-pointer.ts`.
+- **Game speed keys:** they do nothing in the Co-op and Experimental tabs, as in the other tabs (the Co-op tab had been
+  left out of `SETTINGS_UI_MODES`).
 
 ## See also
 

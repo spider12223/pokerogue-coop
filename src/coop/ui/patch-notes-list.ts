@@ -26,8 +26,13 @@ export const PATCH_NOTES: readonly PatchNote[] = [
   {
     date: "2026-11-30",
     new: [
-      "Infinite Fusion Sprites (Settings > Display): if you have Pokémon Infinite Fusion on your computer, pick its folder and fused Pokémon of the first two generations are drawn with that game's sprites, read from your folder. Hover the fusion icon on a Pokémon's summary to see who drew it.",
+      "Experimental: a new settings tab where new fun things start out, each off until you turn it on.",
+      "Infinite Fusion Sprites (Settings > Experimental): if you have Pokémon Infinite Fusion on your computer, turn it on and pick its folder, or a folder it is in (the picker opens in Downloads). Fused Pokémon of the first two generations are then drawn with that game's sprites, read from your folder. Hover the fusion icon on a Pokémon's summary to see who drew it.",
     ],
+    changed: [
+      "When the settings tabs don't all fit across the top, the ones around the open tab show, and the buttons at both ends go on to the others.",
+    ],
+    fixed: ["The game speed keys no longer change the speed while the Co-op settings tab is open."],
   },
   {
     date: "2026-11-28",

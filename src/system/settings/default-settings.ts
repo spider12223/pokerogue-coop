@@ -22,6 +22,7 @@ import type {
   AudioSettings,
   CoopSettings,
   DisplaySettings,
+  ExperimentalSettings,
   GamepadSettings,
   GeneralSettings,
   UserFacingSettings,
@@ -59,7 +60,6 @@ const defaultDisplaySettings: DisplaySettings = {
   enableMoveAnimations: true,
   enableMoveInfo: true,
   hideUsername: false,
-  infiniteFusionSprites: false,
   moneyFormat: MoneyFormat.NORMAL,
   shopCursorTarget: ShopCursorTarget.REWARDS,
   shopOverlayOpacity: 0.8,
@@ -111,10 +111,16 @@ const defaultCoopSettings: CoopSettings = {
   wheelZoom: true,
 };
 
+/** Co-op fork (D53): everything in the Experimental tab starts off */
+const defaultExperimentalSettings: ExperimentalSettings = {
+  infiniteFusionSprites: false,
+};
+
 export const defaultSettings: UserFacingSettings = {
   audio: defaultAudioSettings,
   coop: defaultCoopSettings,
   display: defaultDisplaySettings,
+  experimental: defaultExperimentalSettings,
   gamepad: defaultGamepadSettings,
   general: defaultGeneralSettings,
 };

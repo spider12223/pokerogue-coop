@@ -24,6 +24,7 @@ import type {
   AudioSettingsKey,
   CoopSettingsKey,
   DisplaySettingsKey,
+  ExperimentalSettingsKey,
   GeneralSettingsKey,
   SettingsUiItem,
   SettingUiItemOption,
@@ -394,12 +395,6 @@ export const displaySettingUiItems: SettingsUiItem<DisplaySettingsKey>[] = [
     options: useOnOffOptions(),
   },
   {
-    // D52: on asks for the player's Infinite Fusion folder (src/coop/ui/infinite-fusion-sprites.ts)
-    key: "infiniteFusionSprites",
-    label: coopText("infiniteFusionSetting", "Infinite Fusion Sprites"),
-    options: useOnOffOptions(),
-  },
-  {
     key: "typeHintsMode",
     label: t("settings:typeHints"),
     options: [
@@ -542,4 +537,14 @@ export const coopSettingsUiItems: SettingsUiItem<CoopSettingsKey>[] = [
   { key: "reportButton", label: coopText("reportButtonSetting", "Report Button"), options: useOnOffOptions() },
   { key: "wheelZoom", label: coopText("wheelZoomSetting", "Mouse Wheel Zoom"), options: useOnOffOptions() },
   { key: "playersOnline", label: coopText("playersOnlineSetting", "Players Online Count"), options: useOnOffOptions() },
+];
+
+/** Co-op fork (D53): the Experimental tab, where new fun things start out, each off until a player turns it on */
+export const experimentalSettingsUiItems: SettingsUiItem<ExperimentalSettingsKey>[] = [
+  {
+    // D52: on asks for the player's Infinite Fusion folder (src/coop/ui/infinite-fusion-sprites.ts)
+    key: "infiniteFusionSprites",
+    label: coopText("infiniteFusionSetting", "Infinite Fusion Sprites"),
+    options: useOnOffOptions(),
+  },
 ];

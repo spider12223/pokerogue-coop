@@ -31,6 +31,7 @@ import { EggHatchSceneUiHandler } from "#ui/egg-hatch-scene-ui-handler";
 import { EggListUiHandler } from "#ui/egg-list-ui-handler";
 import { EggSummaryUiHandler } from "#ui/egg-summary-ui-handler";
 import { EvolutionSceneUiHandler } from "#ui/evolution-scene-ui-handler";
+import { SettingsExperimentalUiHandler } from "#ui/experimental-settings-ui-handler";
 import { FightUiHandler } from "#ui/fight-ui-handler";
 import { GameStatsUiHandler } from "#ui/game-stats-ui-handler";
 import { GamepadBindingUiHandler } from "#ui/gamepad-binding-ui-handler";
@@ -101,6 +102,7 @@ const noTransitionModes = [
   UiMode.SETTINGS_GAMEPAD,
   UiMode.SETTINGS_KEYBOARD,
   UiMode.SETTINGS_COOP,
+  UiMode.SETTINGS_EXPERIMENTAL,
   UiMode.ACHIEVEMENTS,
   UiMode.GAME_STATS,
   UiMode.POKEDEX_SCAN,
@@ -205,6 +207,7 @@ export class UI extends Phaser.GameObjects.Container {
       new CoopNameFormUiHandler(),
       new CoopTradeUiHandler(),
       new SettingsCoopUiHandler(),
+      new SettingsExperimentalUiHandler(),
     ];
   }
 

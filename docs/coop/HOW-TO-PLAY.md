@@ -219,8 +219,13 @@ report button, the mouse wheel zoom and more. It only changes your screen, never
 is. A hidden box leaves its type and a closed eye at the screen's edge: click the eye to bring the box back. Your
 browser remembers both.
 
-**Infinite Fusion sprites:** if you have Pokémon Infinite Fusion on your computer, turn on **Menu > Settings > Display >
-Infinite Fusion Sprites** and pick its folder (the one with `Game.exe`). A fused Pokémon of the first two generations
+**Experimental:** new fun things start in **Menu > Settings > Experimental** (after Co-op), each off until you turn it on.
+When the settings tabs don't all fit across the top, the ones around the open tab show; the buttons at both ends go on
+to the others.
+
+**Infinite Fusion sprites:** if you have Pokémon Infinite Fusion on your computer, turn on **Menu > Settings >
+Experimental > Infinite Fusion Sprites**. The folder picker opens in your Downloads: pick Infinite Fusion's folder (the
+one with `Game.exe`), or a folder it is in, and the game finds it. A fused Pokémon of the first two generations
 (Bulbasaur to Celebi) is then drawn with that game's sprite of the pair, when it has one; hover the fusion icon on its
 summary to see who drew it. Shiny Pokémon and other forms (Megas, Pikachu's costumes) keep the usual look. The
 sprites are read from your folder on your screen only: nothing is uploaded, and your partner sees their own. Chrome

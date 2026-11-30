@@ -109,6 +109,11 @@ export class SettingsManager {
     return this._settings.coop;
   }
 
+  /** Co-op fork: the Experimental tab (D53) */
+  public get experimental() {
+    return this._settings.experimental;
+  }
+
   /** Getter for checking if experimental sprites are enabled */
   public get expSpritesEnabled(): boolean {
     return this.display.spriteSet === SpriteSet.EXPERIMENTAL;
@@ -193,7 +198,7 @@ export class SettingsManager {
 
         applySettingsVersionMigration(lsSettings);
 
-        const { general, audio, display, gamepad, coop } = lsSettings;
+        const { general, audio, display, gamepad, coop, experimental } = lsSettings;
 
         if (general) {
           this._settings.general = { ...this._settings.general, ...general };
@@ -218,6 +223,10 @@ export class SettingsManager {
           this._settings.coop = { ...this._settings.coop, ...coop };
         }
         moveCoopSwitches(this._settings, coop);
+
+        if (experimental) {
+          this._settings.experimental = { ...this._settings.experimental, ...experimental };
+        }
       } catch (err) {
         console.error("Error loading settings from local storage:", err);
       }

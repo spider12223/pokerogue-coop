@@ -65,11 +65,11 @@ export function getTabMenuHitAreas(
   const configs: PointerRowHitAreaConfig[] = [];
   const height = tabMenu.height;
 
-  const titleBounds = titles.map(title => getLocalBounds(title));
-  titleBounds.forEach((bounds, index) => {
-    const left = index === 0 ? bounds.left - 2 : (titleBounds[index - 1].right + bounds.left) / 2;
-    const right =
-      index === titleBounds.length - 1 ? bounds.right + 2 : (bounds.right + titleBounds[index + 1].left) / 2;
+  // Co-op fork (D53): with more tabs than fit, only the labels shown can be clicked, each still opening its own tab
+  const shown = titles.flatMap((title, index) => (title.visible ? [{ index, bounds: getLocalBounds(title) }] : []));
+  shown.forEach(({ index, bounds }, at) => {
+    const left = at === 0 ? bounds.left - 2 : (shown[at - 1].bounds.right + bounds.left) / 2;
+    const right = at === shown.length - 1 ? bounds.right + 2 : (bounds.right + shown[at + 1].bounds.left) / 2;
     configs.push({
       x: tabMenu.x + left,
       y: tabMenu.y,

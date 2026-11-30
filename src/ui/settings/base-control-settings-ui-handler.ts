@@ -39,6 +39,8 @@ export abstract class BaseControlSettingsUiHandler extends UiHandler {
     { mode: UiMode.SETTINGS_GAMEPAD, labelKey: "settings:gamepad" },
     { mode: UiMode.SETTINGS_KEYBOARD, labelKey: "settings:keyboard" },
     { mode: UiMode.SETTINGS_COOP, labelKey: "settings:coop" },
+    // Co-op fork (D53): upstream's own word for its experimental sprites, in every language
+    { mode: UiMode.SETTINGS_EXPERIMENTAL, labelKey: "settings:experimental" },
   ];
 
   protected scrollBar: ScrollBar;

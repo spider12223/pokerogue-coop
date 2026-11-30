@@ -15,6 +15,8 @@ import Phaser from "phaser";
 export class TabMenu extends Phaser.GameObjects.Container {
   private static readonly CENTERED_LABEL_LEFT_BOUNDARY = 24;
   private static readonly CENTERED_LABEL_RIGHT_BOUNDARY = 24;
+  /** Co-op fork (D53): the least room between two labels before some are left out */
+  private static readonly MIN_LABEL_GAP = 8;
 
   public selectedIndex = 0;
 
@@ -69,6 +71,8 @@ export class TabMenu extends Phaser.GameObjects.Container {
     for (const [index, title] of this.headerTitles.entries()) {
       setTextStyle(title, index === this.selectedIndex ? TextStyle.SETTINGS_SELECTED : TextStyle.SETTINGS_LABEL_NAVBAR);
     }
+    // Co-op fork (D53): which labels fit depends on the selected one
+    this.layoutLabels();
   }
 
   public updateIcons(): void {
@@ -93,19 +97,52 @@ export class TabMenu extends Phaser.GameObjects.Container {
   }
 
   private layoutLabels(): void {
-    const textWidth = this.headerTitles.reduce((total, label) => total + label.displayWidth, 0);
-    const gapCount = Math.max(this.headerTitles.length - 1, 0);
     const leftBoundary = TabMenu.CENTERED_LABEL_LEFT_BOUNDARY;
     const availableWidth = this.width - leftBoundary - TabMenu.CENTERED_LABEL_RIGHT_BOUNDARY;
+    const shown = this.labelsThatFit(availableWidth);
+    for (const title of this.headerTitles) {
+      title.setVisible(shown.includes(title));
+    }
+    const textWidth = shown.reduce((total, label) => total + label.displayWidth, 0);
+    const gapCount = Math.max(shown.length - 1, 0);
     const labelSpacing = gapCount > 0 ? Math.max(0, (availableWidth - textWidth) / gapCount) : 0;
     const groupWidth = textWidth + gapCount * labelSpacing;
     const startX = leftBoundary + (availableWidth - groupWidth) / 2;
 
     let currentX = startX;
-    for (const title of this.headerTitles) {
+    for (const title of shown) {
       title.setX(currentX);
       currentX += title.displayWidth + labelSpacing;
     }
+  }
+
+  /**
+   * Co-op fork (D53): every label when they all fit, else as many as fit around the selected one (the previous and next
+   * tab buttons reach the others)
+   */
+  private labelsThatFit(availableWidth: number): Phaser.GameObjects.Text[] {
+    const titles = this.headerTitles;
+    const widthOf = (from: number, to: number): number =>
+      titles.slice(from, to + 1).reduce((total, label) => total + label.displayWidth, 0)
+      + (to - from) * TabMenu.MIN_LABEL_GAP;
+    if (titles.length === 0 || widthOf(0, titles.length - 1) <= availableWidth) {
+      return titles;
+    }
+    const selected = Math.min(Math.max(this.selectedIndex, 0), titles.length - 1);
+    let from = selected;
+    let to = selected;
+    for (let grew = true; grew; ) {
+      grew = false;
+      if (to + 1 < titles.length && widthOf(from, to + 1) <= availableWidth) {
+        to++;
+        grew = true;
+      }
+      if (from > 0 && widthOf(from - 1, to) <= availableWidth) {
+        from--;
+        grew = true;
+      }
+    }
+    return titles.slice(from, to + 1);
   }
 
   public setIndex(index: number): void {

@@ -7,9 +7,11 @@
 import { settings } from "#app/global-settings-manager";
 import {
   cellOf,
+  chooseFusionFolder,
   drawnBox,
   dropFusionFolder,
   filesFolder,
+  findFusionRoot,
   infiniteFusionSprite,
   infiniteFusionSpriteOf,
   parseCredits,
@@ -18,9 +20,44 @@ import {
 } from "#coop/ui/infinite-fusion-sprites";
 import { SpeciesId } from "#enums/species-id";
 import type { Pokemon } from "#field/pokemon";
+import { defaultSettings } from "#system/default-settings";
 import { GameManager } from "#test/framework/game-manager";
+import { experimentalSettingsUiItems } from "#ui/settings-ui-items";
 import Phaser from "phaser";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+
+/** A folder for a stand-in directory handle: folders inside it are objects, files are their text */
+interface Tree {
+  [name: string]: Tree | string;
+}
+
+/** A stand-in directory handle (Chrome, Edge) over a tree */
+function handleOf(name: string, tree: Tree): FileSystemDirectoryHandle {
+  const missing = () => new DOMException(name, "NotFoundError");
+  return {
+    kind: "directory",
+    name,
+    getDirectoryHandle: async (child: string) => {
+      const entry = tree[child];
+      if (typeof entry !== "object") {
+        throw missing();
+      }
+      return handleOf(child, entry);
+    },
+    getFileHandle: async (child: string) => {
+      const entry = tree[child];
+      if (typeof entry !== "string") {
+        throw missing();
+      }
+      return { kind: "file", name: child, getFile: async () => new File([entry], child) };
+    },
+    async *values() {
+      for (const [child, entry] of Object.entries(tree)) {
+        yield typeof entry === "object" ? handleOf(child, entry) : { kind: "file", name: child };
+      }
+    },
+  } as unknown as FileSystemDirectoryHandle;
+}
 
 /** Infinite Fusion sprites (D52): read from the player's own copy of that game, for fused Pokémon of the first two generations */
 describe("Co-op: Infinite Fusion sprites (D52)", () => {
@@ -77,11 +114,55 @@ describe("Co-op: Infinite Fusion sprites (D52)", () => {
     expect(await infiniteFusionSprite(4, 1)).toBeNull();
   });
 
+  it("finds the game among a folder's files at any depth, the copy nearest the top (other browsers, D53)", async () => {
+    const fileAt = (path: string, text = "") =>
+      ({ webkitRelativePath: path, text: async () => text }) as unknown as File;
+    const folder = filesFolder([
+      fileAt("Downloads/notes.txt"),
+      fileAt("Downloads/Pokemon Infinite Fusion/InfiniteFusion/Backup/Data/Sprite Credits.csv", "1.2,old,main,"),
+      fileAt("Downloads/Pokemon Infinite Fusion/InfiniteFusion/Data/Sprite Credits.csv", CSV),
+    ]);
+    expect(await useFusionFolder(folder)).toBe(true);
+    expect(await (await folder(["Data", "Sprite Credits.csv"]))?.text()).toBe(CSV);
+  });
+
+  it("finds the game in the folder picked or one inside it, two levels down at most (Chrome, Edge, D53)", async () => {
+    const game: Tree = { Data: { "Sprite Credits.csv": CSV }, "Game.exe": "" };
+    expect((await findFusionRoot(handleOf("InfiniteFusion", game)))?.name).toBe("InfiniteFusion");
+    const games = handleOf("Games", {
+      Other: { "readme.txt": "" },
+      "Pokemon Infinite Fusion": { InfiniteFusion: game },
+    });
+    expect((await findFusionRoot(games))?.name).toBe("InfiniteFusion");
+    expect(await findFusionRoot(handleOf("Downloads", { a: { b: { InfiniteFusion: game } } }))).toBeNull();
+  });
+
+  it("asks in Downloads first, and keeps nothing when the picker is closed or the game is not in the folder (D53)", async () => {
+    const picker = vi.fn().mockRejectedValueOnce(new DOMException("closed", "AbortError"));
+    vi.stubGlobal("showDirectoryPicker", picker);
+    try {
+      expect(await chooseFusionFolder()).toBeNull();
+      expect(picker).toHaveBeenCalledWith({ id: "infinite-fusion", mode: "read", startIn: "downloads" });
+      picker.mockResolvedValueOnce(handleOf("Pictures", { "cat.png": "" }));
+      expect(await chooseFusionFolder()).toBe(false);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("is the one thing in the Experimental tab, off at first (D53)", () => {
+    expect(experimentalSettingsUiItems.map(item => item.key)).toEqual(["infiniteFusionSprites"]);
+    expect(defaultSettings.experimental).toEqual({ infiniteFusionSprites: false });
+  });
+
   it("turns the option off as the game starts when the folder cannot be read again (another browser, none kept)", async () => {
-    vi.spyOn(settings, "display", "get").mockReturnValue({ ...settings.display, infiniteFusionSprites: true });
+    vi.spyOn(settings, "experimental", "get").mockReturnValue({
+      ...settings.experimental,
+      infiniteFusionSprites: true,
+    });
     const update = vi.spyOn(settings, "update").mockImplementation(() => {});
     await restoreFusionFolder();
-    expect(update).toHaveBeenCalledWith("display", "infiniteFusionSprites", false);
+    expect(update).toHaveBeenCalledWith("experimental", "infiniteFusionSprites", false);
   });
 
   describe("which fused Pokémon get one", () => {
@@ -118,7 +199,9 @@ describe("Co-op: Infinite Fusion sprites (D52)", () => {
       }) as unknown as Pokemon;
     /** The option on, without the folder picker its turning on opens */
     const optionOn = (on = true) =>
-      vi.spyOn(settings, "display", "get").mockReturnValue({ ...settings.display, infiniteFusionSprites: on });
+      vi
+        .spyOn(settings, "experimental", "get")
+        .mockReturnValue({ ...settings.experimental, infiniteFusionSprites: on });
     /** Whether the pair would be looked for (it is, when it reaches the folder's sheets) */
     const looksFor = async (pokemon: Pokemon): Promise<boolean> => {
       const sheets = vi.fn(async () => null);

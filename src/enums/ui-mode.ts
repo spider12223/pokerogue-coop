@@ -51,4 +51,6 @@ export enum UiMode {
   COOP_NAME_FORM,
   COOP_TRADE,
   SETTINGS_COOP,
+  /** Co-op fork (D53) */
+  SETTINGS_EXPERIMENTAL,
 }

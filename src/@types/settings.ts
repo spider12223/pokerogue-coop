@@ -31,8 +31,15 @@ export interface UserFacingSettings {
   audio: AudioSettings;
   coop: CoopSettings;
   display: DisplaySettings;
+  experimental: ExperimentalSettings;
   gamepad: GamepadSettings;
   general: GeneralSettings;
+}
+
+/** Co-op fork (D53): the Experimental tab, where new fun things start out */
+export interface ExperimentalSettings {
+  /** Fused Pokémon drawn with their Infinite Fusion sprite, from the player's own copy of that game (D52) */
+  infiniteFusionSprites: boolean;
 }
 
 export interface GeneralSettings {
@@ -109,8 +116,6 @@ export interface DisplaySettings {
   enableMoveAnimations: boolean;
   enableMoveInfo: boolean;
   hideUsername: boolean;
-  /** Co-op fork (D52): fused Pokémon drawn with their Infinite Fusion sprite, from the player's own copy of that game */
-  infiniteFusionSprites: boolean;
   language?: string;
   moneyFormat: MoneyFormat;
   shopCursorTarget: ShopCursorTarget;
@@ -178,7 +183,8 @@ export type AnySettingKey =
   | DisplaySettingsKey
   | AudioSettingsKey
   | GamepadSettingsKey
-  | CoopSettingsKey;
+  | CoopSettingsKey
+  | ExperimentalSettingsKey;
 
 /** All keys for the general settings + `"moveTouchControls"` */
 export type GeneralSettingsKey = keyof GeneralSettings | "moveTouchControls";
@@ -197,3 +203,6 @@ export type GamepadSettingsKey = keyof GamepadSettings;
 
 /** All keys for the co-op settings */
 export type CoopSettingsKey = keyof CoopSettings;
+
+/** All keys for the experimental settings (D53) */
+export type ExperimentalSettingsKey = keyof ExperimentalSettings;

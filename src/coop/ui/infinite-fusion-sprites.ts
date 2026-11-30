@@ -12,9 +12,11 @@ import type { Pokemon } from "#field/pokemon";
 import type { SettingsUpdateEventArgs } from "#types/event-bus-types";
 
 /**
- * Infinite Fusion sprites (D52): a player who has Pokémon Infinite Fusion picks its folder once (Settings > Display >
+ * Infinite Fusion sprites (D52): a player who has Pokémon Infinite Fusion picks its folder once (Settings > Experimental >
  * Infinite Fusion Sprites), and a fused Pokémon whose pair has a sprite of its own there is drawn with it, read from that
  * folder in the player's browser. Nothing of Infinite Fusion is in this game or sent anywhere; the artist is credited.
+ * A web page cannot look through a player's files by itself: the picker opens in Downloads, and the game is found in the
+ * folder picked or one inside it (D53).
  *
  * Only the first two generations for now: Infinite Fusion numbers them as the national Pokédex does
  * (`Data/pokedex/all_entries.json`); its later Pokémon follow its own order, kept in a file this game cannot read.
@@ -130,7 +132,7 @@ export function infiniteFusionSprite(head: number, body: number): Promise<Infini
 export function infiniteFusionSpriteOf(pokemon: Pokemon): Promise<InfiniteFusionSprite | null> {
   const { species, fusionSpecies, summonData } = pokemon;
   if (
-    !settings.display.infiniteFusionSprites
+    !settings.experimental.infiniteFusionSprites
     || fusionSpecies === null
     || summonData.illusion
     || summonData.speciesForm
@@ -208,17 +210,68 @@ function handleFolder(root: FileSystemDirectoryHandle): FusionFolder {
   };
 }
 
-/** A folder given as its files (other browsers: an `<input webkitdirectory>`; each path starts with the folder's name) */
+/**
+ * A folder given as its files (other browsers: an `<input webkitdirectory>`, every file inside it, at any depth): Infinite
+ * Fusion's is where its sprite credits are, the one nearest the top
+ */
 export function filesFolder(files: Iterable<File>): FusionFolder {
+  const all = [...files];
+  const credits = CREDITS_FILE.join("/");
+  const found = all
+    .map(file => file.webkitRelativePath)
+    .filter(path => path.endsWith(`/${credits}`))
+    .sort((a, b) => a.length - b.length)[0];
+  const root = found?.slice(0, -credits.length);
   const byPath = new Map<string, File>();
-  for (const file of files) {
-    byPath.set(file.webkitRelativePath.split("/").slice(1).join("/"), file);
+  for (const file of all) {
+    if (root !== undefined && file.webkitRelativePath.startsWith(root)) {
+      byPath.set(file.webkitRelativePath.slice(root.length), file);
+    }
   }
   return path => Promise.resolve(byPath.get(path.join("/")) ?? null);
 }
 
+/** How far into a folder given Infinite Fusion's is looked for (unzipping often nests it; or a Games folder is picked) */
+const SEARCH_DEPTH = 2;
+/** At most this many folders are looked into, so a big folder picked is not read for long */
+const SEARCH_FOLDERS = 400;
+
+interface DirectoryEntries {
+  values(): AsyncIterable<FileSystemHandle>;
+}
+
+/** @returns Infinite Fusion's folder: the one given or one inside it, the nearest the top; `null` if none */
+export async function findFusionRoot(picked: FileSystemDirectoryHandle): Promise<FileSystemDirectoryHandle | null> {
+  let level = [picked];
+  let looked = 0;
+  for (let depth = 0; depth <= SEARCH_DEPTH; depth++) {
+    const inside: FileSystemDirectoryHandle[] = [];
+    for (const directory of level) {
+      if (++looked > SEARCH_FOLDERS) {
+        return null;
+      }
+      if ((await handleFolder(directory)(CREDITS_FILE)) !== null) {
+        return directory;
+      }
+      if (depth < SEARCH_DEPTH) {
+        for await (const entry of (directory as unknown as DirectoryEntries).values()) {
+          if (entry.kind === "directory") {
+            inside.push(entry as FileSystemDirectoryHandle);
+          }
+        }
+      }
+    }
+    level = inside;
+  }
+  return null;
+}
+
 interface DirectoryPicker {
-  showDirectoryPicker?: (options?: { id?: string; mode?: "read" }) => Promise<FileSystemDirectoryHandle>;
+  showDirectoryPicker?: (options?: {
+    id?: string;
+    mode?: "read";
+    startIn?: "downloads";
+  }) => Promise<FileSystemDirectoryHandle>;
 }
 
 interface ReadPermission {
@@ -228,27 +281,29 @@ interface ReadPermission {
 
 /**
  * Ask for Infinite Fusion's folder. Called right on the key press that turns the option on: a browser opens its picker only
- * then. A browser with directory handles remembers the folder for the next visit (D52).
- * @returns Whether the folder given is Infinite Fusion's
+ * then, in Downloads the first time and where the player picked last after that. A browser with directory handles
+ * remembers the folder for the next visit (D52).
+ * @returns Whether Infinite Fusion was found in the folder given; `null` if none was given
  */
-export async function chooseFusionFolder(): Promise<boolean> {
+export async function chooseFusionFolder(): Promise<boolean | null> {
   const picker = (window as unknown as DirectoryPicker).showDirectoryPicker;
   if (picker !== undefined) {
-    let handle: FileSystemDirectoryHandle;
+    let picked: FileSystemDirectoryHandle;
     try {
-      handle = await picker({ id: "infinite-fusion", mode: "read" });
+      picked = await picker({ id: "infinite-fusion", mode: "read", startIn: "downloads" });
     } catch {
       // (closed without a folder)
+      return null;
+    }
+    const root = await findFusionRoot(picked).catch(() => null);
+    if (root === null || !(await useFusionFolder(handleFolder(root)))) {
       return false;
     }
-    if (!(await useFusionFolder(handleFolder(handle)))) {
-      return false;
-    }
-    await keepHandle(handle).catch(() => undefined);
+    await keepHandle(root).catch(() => undefined);
     return true;
   }
   const files = await pickFolderFiles();
-  return files !== null && (await useFusionFolder(filesFolder(files)));
+  return files === null ? null : await useFusionFolder(filesFolder(files));
 }
 
 function pickFolderFiles(): Promise<File[] | null> {
@@ -267,7 +322,7 @@ function pickFolderFiles(): Promise<File[] | null> {
  * the player's first key press or click); elsewhere the option is turned off, and turning it on asks for the folder again.
  */
 export async function restoreFusionFolder(): Promise<void> {
-  if (!settings.display.infiniteFusionSprites) {
+  if (!settings.experimental.infiniteFusionSprites) {
     return;
   }
   let handle: FileSystemDirectoryHandle | null = null;
@@ -285,7 +340,7 @@ export async function restoreFusionFolder(): Promise<void> {
     askOnFirstPress(handle);
     return;
   }
-  settings.update("display", "infiniteFusionSprites", false);
+  settings.update("experimental", "infiniteFusionSprites", false);
 }
 
 /** A browser asks to read a folder kept from before it was closed only on a key press, click or tap */
@@ -304,7 +359,7 @@ function askOnFirstPress(handle: FileSystemDirectoryHandle): void {
       if (permission === "granted" && (await useFusionFolder(handleFolder(handle)))) {
         redrawRun();
       } else {
-        settings.update("display", "infiniteFusionSprites", false);
+        settings.update("experimental", "infiniteFusionSprites", false);
       }
     })();
   };
@@ -360,9 +415,9 @@ async function keptHandle(): Promise<FileSystemDirectoryHandle | null> {
 
 // #endregion
 
-// Turning the option on asks for the folder (on that key press); a folder that is not Infinite Fusion's turns it off again
+// Turning the option on asks for the folder (on that key press); without Infinite Fusion in it, the option turns off again
 eventBus.on("settings/update/success", ({ category, key, value }: SettingsUpdateEventArgs) => {
-  if (category !== "display" || key !== "infiniteFusionSprites") {
+  if (category !== "experimental" || key !== "infiniteFusionSprites") {
     return;
   }
   if (!value) {
@@ -370,19 +425,25 @@ eventBus.on("settings/update/success", ({ category, key, value }: SettingsUpdate
     redrawRun();
     return;
   }
-  void chooseFusionFolder().then(chosen => {
-    globalScene.ui?.showText(
-      chosen
-        ? coopText(
-            "infiniteFusionReady",
-            "Infinite Fusion's sprites are on: fused Pokémon of the first two generations use them.",
-          )
-        : coopText("infiniteFusionNotFound", "That is not Infinite Fusion's folder. Pick the one with Game.exe in it."),
-    );
-    if (chosen) {
+  void chooseFusionFolder().then(found => {
+    if (found) {
+      globalScene.ui?.showText(
+        coopText(
+          "infiniteFusionReady",
+          "Infinite Fusion's sprites are on: fused Pokémon of the first two generations use them.",
+        ),
+      );
       redrawRun();
-    } else {
-      settings.update("display", "infiniteFusionSprites", false);
+      return;
     }
+    if (found === false) {
+      globalScene.ui?.showText(
+        coopText(
+          "infiniteFusionNotFound",
+          "Infinite Fusion is not in that folder. Pick its folder (the one with Game.exe) or one it is in.",
+        ),
+      );
+    }
+    settings.update("experimental", "infiniteFusionSprites", false);
   });
 });
