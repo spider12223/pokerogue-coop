@@ -20,8 +20,9 @@ describe("the retry after a wipe", () => {
   it("is one per wave, and came after the kinds before it (they keep their place)", () => {
     expect(retryKey(14)).toEqual({ wave: 14, turn: 0, kind: "RETRY", ref: -1 });
     expect(isDecisionKey(retryKey(14))).toBe(true);
-    // (the host's debug batch came after it, D42, and a guest's close of their egg summary after that, D30)
-    expect(DECISION_KINDS.slice(-4)).toEqual(["SIDE_PICK", "RETRY", "DEBUG", "EGG_SUMMARY"]);
+    // (the host's debug batch came after it, D42, a guest's close of their egg summary after that, D30, and a Hardcore
+    // run's cash out after that, D55)
+    expect(DECISION_KINDS.slice(-5)).toEqual(["SIDE_PICK", "RETRY", "DEBUG", "EGG_SUMMARY", "CASH_OUT"]);
   });
 
   it.each([{ retry: true }, { retry: false }])("reads %o", payload => {

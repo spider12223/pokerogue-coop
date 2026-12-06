@@ -214,8 +214,13 @@ export class CoopSession {
   public readonly runMode: CoopRunMode;
   /** The host's co-op save file the run is saved in (D19): its wave saves, a rejoin and the run's end use it */
   public readonly file: number;
-  /** A challenge run's challenges (D41), what a new challenge run is built with; a loaded save has its own */
-  public readonly challenges: readonly CoopChallenge[];
+  /**
+   * A challenge run's challenges (D41), what a new challenge run is built with; a loaded save has its own. A new Hardcore
+   * run has none until the host starts on the Hardcore screen (D55)
+   */
+  public challenges: readonly CoopChallenge[];
+  /** A new Hardcore run's buffs, as the host drew them when it started (D55); given at the run's start */
+  public hardcoreBuffs: readonly string[] = [];
   /** The decision keys the simulation is waiting for right now (the decision window, D2); for the debug API */
   public openWindow: readonly DecisionKey[] = [];
   /**

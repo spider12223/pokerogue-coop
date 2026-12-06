@@ -9,6 +9,7 @@ import { isDebugBatch } from "#coop/debug/actions";
 import { isCatchReleasePayload } from "#coop/decisions/prompt-payloads";
 import { isSidePickPayload } from "#coop/decisions/turn-commands";
 import type { DecisionKey, Seat } from "#coop/protocol";
+import { isCashOutPayload } from "#coop/rules/hardcore";
 import { isMeChoice } from "#coop/rules/me-choice";
 import { isPartyEdit, pokemonOfEdit } from "#coop/rules/party-edit";
 import { isRetryPayload } from "#coop/rules/retry";
@@ -25,6 +26,7 @@ import { getCoopSession } from "#coop/session";
  *   counts more equal; the answers carry nothing; "done" says which
  * - a party edit (D28): only of the author's own Pokémon
  * - the retry after a wipe (D4a): a yes or a no
+ * - a Hardcore milestone (D55): cash out or go on
  *
  * @module
  */
@@ -82,6 +84,8 @@ export function validateProposal(key: DecisionKey, payload: unknown, author: Sea
       return isSidePickPayload(payload);
     case "RETRY":
       return isRetryPayload(payload);
+    case "CASH_OUT":
+      return isCashOutPayload(payload);
     case "DEBUG":
       // only the host's, and only with its menu on (D42)
       return author === "host" && getCoopSession()?.debug === true && isDebugBatch(payload);

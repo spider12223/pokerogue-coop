@@ -10,6 +10,7 @@ import { coopGate, coopText, isLinked, mySeat, reportBridgeError } from "#coop/d
 import type { RewardOptionView, RewardView } from "#coop/decisions/legal";
 import { ProposalRejectedError, type RejectReason, type WindowEntry } from "#coop/decisions/sequencer";
 import type { DecisionKey, Seat } from "#coop/protocol";
+import { hardcoreOn } from "#coop/rules/hardcore";
 import { type PartyEdit, partyEditKey } from "#coop/rules/party-edit";
 import { applyPartyEdit } from "#coop/rules/party-edit-run";
 import {
@@ -27,6 +28,7 @@ import { saveCoopWaveStart } from "#coop/save/wave-save";
 import { isCoop, requireCoopSession, rewardPickerOf } from "#coop/session";
 import { coopRewardOptionsReady } from "#coop/sync/checkpoints";
 import { AfkWatcher, tookOverText } from "#coop/ui/afk";
+import { Challenges } from "#enums/challenges";
 import { ModifierPoolType } from "#enums/modifier-pool-type";
 import type { ModifierTier } from "#enums/modifier-tier";
 import { PartyUiMode } from "#enums/party-ui-mode";
@@ -503,6 +505,10 @@ export class SelectModifierPhase extends BattlePhase {
         modifierCountHolder.value = newItemCount;
       }
     } else {
+      // Co-op (D55): a Hardcore run's Leaner Rewards: one choice fewer (one is always left)
+      if (hardcoreOn(Challenges.LEANER_REWARDS)) {
+        modifierCountHolder.value = Math.max(1, modifierCountHolder.value - 1);
+      }
       // Co-op (D42): every item the host's debug menu chose for this screen is offered
       modifierCountHolder.value = Math.max(modifierCountHolder.value, debugRewardCount());
     }

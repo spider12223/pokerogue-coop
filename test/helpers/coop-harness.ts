@@ -221,6 +221,8 @@ export interface Scenario {
   endless?: boolean;
   /** A challenge run with these challenges (D41) instead of a classic one */
   challenges?: CoopChallenge[];
+  /** A Hardcore run (D55): {@linkcode challenges} may then turn on co-op's own toggles too */
+  hardcore?: boolean;
   /** The host's co-op save file the run is saved in (D19); default the first */
   file?: number;
   /** The money the run starts with (the harness starts the run without the starter screen, which would set it) */
@@ -1204,6 +1206,7 @@ export async function openCoopRun(
         ? { host: "host-account", guest: "guest-account", guest2: "guest2-account" }
         : { host: "host-account", guest: "guest-account" },
     players: scenario.players ?? 2,
+    ...(scenario.hardcore ? { runMode: "hardcore" as const, challenges: scenario.challenges ?? [] } : {}),
     starterOwners:
       scenario.starterOwners ?? (scenario.players === 3 ? defaultStarterOwners(2, 3) : defaultStarterOwners()),
     ...(scenario.file === undefined ? {} : { file: scenario.file }),
@@ -1255,7 +1258,7 @@ export async function openCoopRun(
       game.scene.gameMode =
         scenario.challenges === undefined
           ? createCoopGameMode(scenario.endless ? GameModes.ENDLESS : GameModes.CLASSIC)
-          : createCoopGameMode(GameModes.CHALLENGE, scenario.challenges);
+          : createCoopGameMode(GameModes.CHALLENGE, scenario.challenges, scenario.hardcore);
       applyCoopRunSeed();
       const selectStarterPhase = new SelectStarterPhase();
       game.scene.phaseManager.pushNew("EncounterPhase", false);

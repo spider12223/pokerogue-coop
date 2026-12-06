@@ -28,6 +28,7 @@ import { isLinked, reportBridgeError } from "#coop/decisions/bridge";
 import { coopSwitchFilter, giveOwnerOf, isAllowedSwitch, mayAddBeside, switchTargets } from "#coop/decisions/control";
 import { coopDecideSwitch } from "#coop/decisions/switch-bridge";
 import { coopEnemyStat } from "#coop/rules/enemy-buff";
+import { DAMAGE_TAKEN_FACTOR, hardcoreOn } from "#coop/rules/hardcore";
 import { getCoopSession, isCoop } from "#coop/session";
 import { drawUniquePokemonId } from "#coop/sync/pokemon-id";
 import { ownerSeat, simAccount, writesForPokemon } from "#coop/sync/sim-account";
@@ -4254,6 +4255,10 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       const cheat = debugDamage(this.isPlayer(), source?.isPlayer() === true, damage, this.hp);
       damage = cheat.damage;
       ignoreSegments ||= cheat.ignoreSegments;
+    }
+    // Co-op (D55): a Hardcore run's Enemies Hit Harder: what an enemy does to ours, a quarter more
+    if (this.isPlayer() && source !== undefined && !source.isPlayer() && hardcoreOn(Challenges.HARDER_HITS)) {
+      damage = Math.ceil(damage * DAMAGE_TAKEN_FACTOR);
     }
     const isIndirectDamage = [HitResult.INDIRECT, HitResult.INDIRECT_KO].includes(result);
     const damagePhase = globalScene.phaseManager.create(

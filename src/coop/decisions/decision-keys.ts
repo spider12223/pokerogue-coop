@@ -105,6 +105,11 @@ export function retryKey(wave: number): DecisionKey {
   return { wave, turn: 0, kind: "RETRY", ref: NO_REF };
 }
 
+/** A Hardcore run's milestone wave was won: whether the host cashes out or goes on (D55). One per milestone wave. */
+export function cashOutKey(wave: number): DecisionKey {
+  return { wave, turn: 0, kind: "CASH_OUT", ref: NO_REF };
+}
+
 /**
  * A guest closed the summary of the eggs that hatched for them (D30, amended): one for each guest, each time the summary
  * comes (its `occurrence` in the wave)

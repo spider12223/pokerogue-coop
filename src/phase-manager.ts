@@ -25,6 +25,7 @@ import { CheckStatusEffectPhase } from "#phases/check-status-effect-phase";
 import { CheckSwitchPhase } from "#phases/check-switch-phase";
 import { CommandPhase } from "#phases/command-phase";
 import { CommonAnimPhase } from "#phases/common-anim-phase";
+import { CoopCashOutPhase } from "#phases/coop-cash-out-phase";
 import { CoopResyncPhase } from "#phases/coop-resync-phase";
 import { CoopTradePhase } from "#phases/coop-trade-phase";
 import { CoopTurnSyncPhase } from "#phases/coop-turn-sync-phase";
@@ -140,6 +141,7 @@ const PHASES = Object.freeze({
   CommandPhase,
   CommonAnimPhase,
   CoopResyncPhase,
+  CoopCashOutPhase,
   CoopTradePhase,
   CoopTurnSyncPhase,
   DancerPhase,

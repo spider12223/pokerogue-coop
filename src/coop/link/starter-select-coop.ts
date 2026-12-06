@@ -301,6 +301,9 @@ function runModePrefix(): string {
   if (runMode === "endless") {
     return `${i18next.t("gameMode:endless")}: `;
   }
+  if (runMode === "hardcore") {
+    return `${coopText("hardcoreMode", "Hardcore")}: `;
+  }
   return runMode === "challenge" ? `${GameMode.getModeName(GameModes.CHALLENGE)}: ` : "";
 }
 

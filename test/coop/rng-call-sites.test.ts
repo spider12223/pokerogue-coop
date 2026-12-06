@@ -94,6 +94,16 @@ const ALLOWED: Record<string, { counts: Record<string, number>; why: Why; note?:
     why: "account",
     note: "whether the celebration gift is still given, and when the account got it (title screen, D54); no run reads it",
   },
+  "src/coop/rules/hardcore.ts": {
+    counts: { "Math.random": 1 },
+    why: "run-seed",
+    note: "the host draws a Hardcore run's buffs at its Start, as it draws the run's seed; the others get them in START (D55)",
+  },
+  "src/coop/ui/title-news.ts": {
+    counts: { "Date.now": 1 },
+    why: "ui",
+    note: "whether co-op's news line still shows as the title's splash text (D55); no run reads it",
+  },
   "src/coop/sync/sim-rng.ts": { counts: { randInt: 1 }, why: "solo-only", note: "simRandInt in solo play" },
   "src/coop/transport/transport.ts": { counts: { "Date.now": 1 }, why: "ui", note: "transport clock, not simulation" },
   "src/data/egg.ts": {

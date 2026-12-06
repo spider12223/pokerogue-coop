@@ -288,7 +288,7 @@ export class ScriptedPartner {
     }
     // The host's answer after a wipe (D4a) is given whether or not the policy lists it: a scenario that ends in a game over
     // ends the run unless it says otherwise. So is a guest's close of their egg summary (D30): every won wave has one
-    const auto = [...(this.policy.auto ?? []), "RETRY", "EGG_SUMMARY"];
+    const auto = [...(this.policy.auto ?? []), "RETRY", "EGG_SUMMARY", "CASH_OUT"];
     for (const key of this.session.openWindow) {
       const id = keyId(key);
       if (this.seat === "host") {
@@ -348,6 +348,12 @@ export class ScriptedPartner {
           return undefined;
         }
         return this.policy.other?.(key) ?? { retry: false };
+      case "CASH_OUT":
+        // a Hardcore run's milestone: the host cashes out or goes on (D55); by default it goes on
+        if (this.seat !== "host") {
+          return undefined;
+        }
+        return this.policy.other?.(key) ?? { cashOut: false };
       case "EGG_SUMMARY":
         // only the guest whose summary it is closes it (D30)
         return String(key.ref).split(":")[0] === this.seat && this.policy.eggsSeen?.() !== false ? null : undefined;

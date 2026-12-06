@@ -1,6 +1,7 @@
 import { timedEventManager } from "#app/global-event-manager";
 import { globalScene } from "#app/global-scene";
 import { hasDebugBiome } from "#coop/debug/hooks";
+import { HARDCORE_MILESTONES, isHardcoreRun } from "#coop/rules/hardcore";
 import { isLoneEnemy } from "#coop/rules/me-run";
 import { modifierTypes } from "#data/data-lists";
 import { BattleType } from "#enums/battle-type";
@@ -63,6 +64,10 @@ export class VictoryPhase extends PokemonPhase {
       const currentWaveIndex = globalScene.currentBattle.waveIndex;
 
       if (gameMode.isEndless || !gameMode.isWaveFinal(currentWaveIndex)) {
+        // Co-op (D55): a Hardcore run's milestone: the host cashes out or goes on, before anything else of the wave's end
+        if (isHardcoreRun() && HARDCORE_MILESTONES.includes(currentWaveIndex)) {
+          globalScene.phaseManager.pushNew("CoopCashOutPhase");
+        }
         globalScene.phaseManager.pushNew("EggLapsePhase");
         if (gameMode.isClassic) {
           switch (currentWaveIndex) {

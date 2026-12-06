@@ -19,8 +19,8 @@ update brought and what got fixed. It is gold when there is an update you have n
 ## Starting a game
 
 1. **Both:** on the title screen choose **Co-op**, then **Your name** and type the name your friend will see.
-2. **One of you hosts:** **Host a game**, then **Classic**, **Endless** or **Challenge** (pick the challenges, then
-   Start). A six-character code appears. On the website, **Copy invite link** copies a link that opens the game
+2. **One of you hosts:** **Host a game**, then **Classic**, **Endless**, **Challenge** (pick the challenges, then
+   Start) or **Hardcore** (see below). A six-character code appears. On the website, **Copy invite link** copies a link that opens the game
    for your friend with the code filled in; **Copy code** copies only the code. Send one to your friend. (With
    **3-Player Co-op (Beta)** on in the settings, Host a game first asks **2 players** or **3 players (Beta)**: see
    [Three players](#three-players-beta).)
@@ -37,6 +37,15 @@ update brought and what got fixed. It is gold when there is an update you have n
    starter picked) asks first, with the cursor on **No**: leaving ends the game for both of you.
 
 The host's Pokémon fight on the left, the guest's on the right.
+
+**Hardcore** (Host a game, then **Hardcore**) is a Classic-length run you make harder on purpose. Once everyone has
+joined, the host flips toggles on a challenge screen and everyone else watches it live: the game's challenges (one type,
+one generation, permadeath and the rest) and three of co-op's own, **Enemies Hit Harder** (25% more damage to you),
+**Stronger Enemies** (5 levels higher, one more boss shield) and **Leaner Rewards** (one reward choice fewer, half the
+money). At least 2 toggles; every 2 give the team a random buff (Shiny Charm, Exp. Charm, Lock Capsule and so on). After
+waves 50, 100 and 150 the host chooses **Cash out** (the run ends and everyone gets Egg Vouchers: one per 2 toggles at
+wave 50, then 2, then 4 times that) or **Continue** for double at the next one; winning wave 200 pays 8 times. A wipe pays
+nothing, and there is no retry.
 
 **Endless** is free in co-op: you do not have to beat Classic first. It plays as solo Endless (shorter biomes, a boss every
 50 waves, no trainers) and only ends when both of you are out of Pokémon and the host does not retry.

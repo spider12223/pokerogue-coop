@@ -10,6 +10,7 @@ import { deciderOf } from "#coop/decisions/control";
 import { retryKey } from "#coop/decisions/decision-keys";
 import { beginRunEnd } from "#coop/link/play-again";
 import type { Seat } from "#coop/protocol";
+import { HARDCORE_LAST_WAVE, hardcoreToggles, hardcoreVouchers, isHardcoreRun } from "#coop/rules/hardcore";
 import { isRetryPayload, type RetryPayload } from "#coop/rules/retry";
 import { isStorageFull, makeStorageRoom, saveCoopAccount } from "#coop/save/account-save";
 import { issueResync, trySafeApply } from "#coop/save/resync-run";
@@ -25,7 +26,9 @@ import { PlayerGender } from "#enums/player-gender";
 import { TrainerType } from "#enums/trainer-type";
 import { UiMode } from "#enums/ui-mode";
 import { Unlockables } from "#enums/unlockables";
+import { VoucherType } from "#enums/voucher-type";
 import type { Pokemon } from "#field/pokemon";
+import { AddVoucherModifierType } from "#modifiers/modifier-type";
 import { BattlePhase } from "#phases/battle-phase";
 import type { EndCardPhase } from "#phases/end-card-phase";
 import { achvs, ChallengeAchv } from "#system/achv";
@@ -49,11 +52,14 @@ export class GameOverPhase extends BattlePhase {
 
   private isVictory: boolean;
   private readonly firstRibbons: PokemonSpecies[] = [];
+  /** Co-op (D55): the milestone wave a Hardcore run was cashed out at; the run ends without a wipe */
+  private readonly cashOutWave: number | undefined;
 
-  constructor(isVictory = false) {
+  constructor(isVictory = false, cashOutWave?: number) {
     super();
 
     this.isVictory = isVictory;
+    this.cashOutWave = cashOutWave;
   }
 
   public override start(): void {
@@ -70,6 +76,7 @@ export class GameOverPhase extends BattlePhase {
     // Situations such as when player lost a battle, but it isn't treated as full Game Over
     if (
       !this.isVictory
+      && this.cashOutWave === undefined
       && globalScene.currentBattle.mysteryEncounter?.onGameOver
       && !globalScene.currentBattle.mysteryEncounter.onGameOver()
     ) {
@@ -180,7 +187,8 @@ export class GameOverPhase extends BattlePhase {
   private decideCoopRetry(): boolean {
     const session = getCoopSession();
     const link = session?.link ?? null;
-    if (session == null || link === null || link.isClosed || session.waveSave === null) {
+    // A Hardcore run has no retries (D55): a wipe ends it, with nothing
+    if (session == null || link === null || link.isClosed || session.waveSave === null || isHardcoreRun()) {
       return false;
     }
     // A decision of a world that was reloaded meanwhile (a rejoin) belongs to the abandoned phase: nothing more is done here
@@ -306,6 +314,16 @@ export class GameOverPhase extends BattlePhase {
           if (!firstClear) {
             globalScene.phaseManager.pushNew("GameOverModifierRewardPhase", modifierTypes.VOUCHER_PREMIUM);
           }
+        }
+        // A Hardcore run pays at a cash out, or for its last wave won (D55): each player, on their own account
+        const vouchers = isHardcoreRun()
+          ? hardcoreVouchers(hardcoreToggles(), this.isVictory ? HARDCORE_LAST_WAVE : (this.cashOutWave ?? 0))
+          : 0;
+        if (vouchers > 0) {
+          globalScene.phaseManager.pushNew(
+            "GameOverModifierRewardPhase",
+            () => new AddVoucherModifierType(VoucherType.REGULAR, vouchers),
+          );
         }
         globalScene.phaseManager.pushNew("PostGameOverPhase", globalScene.sessionSlotId);
         // A Voucher Plus line waits for a press, and its phase does not fade the screen back in (in solo the end card has):

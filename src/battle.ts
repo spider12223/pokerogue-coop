@@ -2,6 +2,7 @@ import { DAILY_BOSS_LEVEL } from "#app/constants";
 import type { GameMode } from "#app/game-mode";
 import { globalScene } from "#app/global-scene";
 import { settings } from "#app/global-settings-manager";
+import { ENEMY_LEVEL_BONUS, hardcoreOn } from "#coop/rules/hardcore";
 import { getCoopSession } from "#coop/session";
 import { currentSeedBlockId, simRandInt } from "#coop/sync/sim-rng";
 import { isDailyFinalBoss } from "#data/daily-seed-utils";
@@ -9,6 +10,7 @@ import { ArenaTagType } from "#enums/arena-tag-type";
 import { BattleType } from "#enums/battle-type";
 import { BattlerIndex } from "#enums/battler-index";
 import { BiomeId } from "#enums/biome-id";
+import { Challenges } from "#enums/challenges";
 import type { Command } from "#enums/command";
 import { MoveId } from "#enums/move-id";
 import { MysteryEncounterMode } from "#enums/mystery-encounter-mode";
@@ -130,6 +132,10 @@ export class Battle {
         ? trainer?.getPartyLevels(this.waveIndex)
         : // TODO: Remove array.fill.map
           new Array(wildEnemyCount).fill(null).map(() => this.getLevelForWave());
+    // Co-op (D55): a Hardcore run's Stronger Enemies: every enemy of the wave is higher
+    if (hardcoreOn(Challenges.STRONGER_ENEMIES, gameMode)) {
+      this.enemyLevels = this.enemyLevels?.map(level => level + ENEMY_LEVEL_BONUS);
+    }
   }
 
   /** How many Pokémon of ours are on the field: 1 in a single battle, 2 in a double, 3 in a game of three (co-op, D40) */

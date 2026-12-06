@@ -1,5 +1,7 @@
 import { globalScene } from "#app/global-scene";
+import { hardcoreOn, MONEY_FACTOR } from "#coop/rules/hardcore";
 import { ArenaTagType } from "#enums/arena-tag-type";
+import { Challenges } from "#enums/challenges";
 import { MoneyMultiplierModifier } from "#modifiers/modifier";
 import { BattlePhase } from "#phases/battle-phase";
 import { NumberHolder } from "#utils/common";
@@ -22,6 +24,10 @@ export class MoneyRewardPhase extends BattlePhase {
 
     if (globalScene.arena.getTag(ArenaTagType.HAPPY_HOUR)) {
       moneyAmount.value *= 2;
+    }
+    // Co-op (D55): a Hardcore run's Leaner Rewards: half the money of a wave
+    if (hardcoreOn(Challenges.LEANER_REWARDS)) {
+      moneyAmount.value = Math.floor(moneyAmount.value * MONEY_FACTOR);
     }
 
     globalScene.addMoney(moneyAmount.value);

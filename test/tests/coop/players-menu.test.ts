@@ -158,6 +158,7 @@ describe("Co-op: 2 or 3 players (D40)", () => {
       i18next.t("gameMode:classic"),
       i18next.t("gameMode:endless"),
       GameMode.getModeName(GameModes.CHALLENGE),
+      "Hardcore",
       i18next.t("menu:cancel"),
     ]);
     await choose(GameMode.getModeName(GameModes.CHALLENGE));

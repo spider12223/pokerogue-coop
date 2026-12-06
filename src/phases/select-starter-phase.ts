@@ -10,6 +10,7 @@ import { closeStarterLobby, getStarterLobby } from "#coop/link/lobby";
 import { fromCoopStarter } from "#coop/link/starter-select-coop";
 import type { StartPayload } from "#coop/protocol";
 import { arrangeCoopParty } from "#coop/rules/arrange";
+import { giveHardcoreBuffs } from "#coop/rules/hardcore";
 import { interleaveStarters } from "#coop/rules/ownership";
 import { isCoop, requireCoopSession } from "#coop/session";
 import { ownerSeat, simAccount } from "#coop/sync/sim-account";
@@ -106,6 +107,8 @@ export class SelectStarterPhase extends Phase {
     setTouchEmoteVisible(true);
     applyCoopRunSeed();
     globalScene.money = globalScene.gameMode.getStartingMoney();
+    // A Hardcore run's buffs, as the host drew them (D55)
+    giveHardcoreBuffs(start.buffs ?? []);
     this.initBattle(starters.map(fromCoopStarter));
   }
 

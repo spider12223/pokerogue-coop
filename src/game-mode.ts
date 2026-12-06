@@ -4,6 +4,7 @@ import { globalScene } from "#app/global-scene";
 import { speciesDataRegistry } from "#app/global-species-data-registry";
 import { activeOverrides } from "#app/overrides";
 import type { CoopChallenge } from "#coop/protocol";
+import { HARDCORE_EXTRAS } from "#coop/rules/hardcore-extras";
 import { allChallenges, type Challenge, copyChallenge } from "#data/challenge";
 import {
   getDailyEventSeedBoss,
@@ -478,10 +479,12 @@ export class GameMode implements GameModeConfig {
  * anything else is classic (a save from before D39)
  * @param challenges - A challenge run's challenges as the host sent them (D41), each kept within its range; a save restores
  * its own
+ * @param hardcore - A Hardcore run (D55): a challenge run that has co-op's own toggles too
  */
 export function createCoopGameMode(
   modeId: GameModes = GameModes.CLASSIC,
   challenges: readonly CoopChallenge[] = [],
+  hardcore = false,
 ): GameMode {
   if (modeId === GameModes.CHALLENGE) {
     const mode = new GameMode(
@@ -489,6 +492,9 @@ export function createCoopGameMode(
       { isClassic: true, hasTrainers: true, isChallenge: true, hasMysteryEncounters: true, isCoop: true },
       classicFixedBattles,
     );
+    if (hardcore) {
+      mode.challenges.push(...HARDCORE_EXTRAS.map(id => copyChallenge({ id, value: 0, severity: 0 })));
+    }
     for (const { id, value, severity } of challenges) {
       const challenge = mode.challenges.find(c => c.id === id);
       if (challenge !== undefined) {

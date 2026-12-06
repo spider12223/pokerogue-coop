@@ -54,6 +54,8 @@ export interface StarterLobbyOptions {
   makeRunSeed(): string;
   /** The names of the timed events this client's clock has on (D33) */
   localEvents(): string[];
+  /** Host: a Hardcore run's buffs (D55), given with the start */
+  runBuffs?(): string[];
 }
 
 interface Confirmed {
@@ -330,6 +332,9 @@ export class StarterLobby {
       case "againCode":
         // The end of a run (D35): not this lobby's
         return;
+      case "hardcore":
+        // The Hardcore screen before this lobby (D55): not this lobby's
+        return;
     }
     if (this.seat === "host" && this.players === 3 && from !== "host") {
       // The guests do not talk to each other: the host passes each one's party on (D40)
@@ -407,6 +412,10 @@ export class StarterLobby {
       snapshots,
       timedEvents: this.options.localEvents().filter(name => readies.every(([, ready]) => ready.events.includes(name))),
     };
+    const buffs = this.options.runBuffs?.() ?? [];
+    if (buffs.length > 0) {
+      start.buffs = buffs;
+    }
     this.options.link.sendStart(start);
     this.started(start);
   }

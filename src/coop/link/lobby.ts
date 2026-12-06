@@ -51,6 +51,7 @@ import {
   seatsFor,
   starterPoints,
 } from "#coop/protocol";
+import { hardcoreBuffsAtStart } from "#coop/rules/hardcore";
 import type { CoopSlot } from "#coop/save/coop-slot";
 import { systemImportAvailable } from "#coop/save/import-account";
 import { installResync, registerBeforeReload, registerLeaveHandler } from "#coop/save/resync-run";
@@ -489,9 +490,10 @@ export function askPlayers(callbacks: CoopTitleCallbacks, chosen: (players: Play
 }
 
 /**
- * Classic or Endless (D39), asked before hosting and before looking for a partner; and Challenge when hosting (D41)
+ * Classic or Endless (D39), asked before hosting and before looking for a partner; and Challenge and Hardcore when hosting
+ * (D41, D55)
  * @param back - What Cancel does; default: back to the co-op menu
- * @param withChallenge - Offer a challenge run too
+ * @param withChallenge - Offer a challenge run and a Hardcore run too
  */
 function askRunMode(
   callbacks: CoopTitleCallbacks,
@@ -504,6 +506,7 @@ function askRunMode(
     classic: i18next.t("gameMode:classic"),
     endless: i18next.t("gameMode:endless"),
     challenge: GameMode.getModeName(GameModes.CHALLENGE),
+    hardcore: coopText("hardcoreMode", "Hardcore"),
   };
   const option = (runMode: CoopRunMode): OptionSelectItem => ({
     label: labels[runMode],
@@ -519,7 +522,8 @@ function askRunMode(
         options: [
           option("classic"),
           option("endless"),
-          ...(withChallenge ? [option("challenge")] : []),
+          // (Hardcore's toggles are picked once everyone has joined, D55)
+          ...(withChallenge ? [option("challenge"), option("hardcore")] : []),
           {
             label: i18next.t("menu:cancel"),
             handler: () => {
@@ -795,6 +799,7 @@ async function enterLobby(session: CoopSession, link: CoopLink, callbacks: CoopT
     sharedLimit: starterPoints(link.players),
     makeRunSeed: () => session.runSeed,
     localEvents: () => timedEventManager.eventsByClock(),
+    runBuffs: () => hardcoreBuffsAtStart(session),
   });
   starterLobby = lobby;
   // The starter select shows the Pokémon of both players (D32): it opens once the partner's are here

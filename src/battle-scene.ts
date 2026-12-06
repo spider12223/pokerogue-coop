@@ -40,6 +40,7 @@ import {
 import { retryFailedDownloads } from "#coop/diagnostics/load-retry";
 import { arrangeCoopParty } from "#coop/rules/arrange";
 import { withCoopDoubleVariant } from "#coop/rules/doubles";
+import { hardcoreOn } from "#coop/rules/hardcore";
 import { noteTrainerMet } from "#coop/rules/trainer-variety";
 import { getCoopSession } from "#coop/session";
 import { coopFieldZoom } from "#coop/ui/field-zoom";
@@ -57,6 +58,7 @@ import { BattleType } from "#enums/battle-type";
 import { BattlerIndex } from "#enums/battler-index";
 import { BattlerTagType } from "#enums/battler-tag-type";
 import { BiomeId } from "#enums/biome-id";
+import { Challenges } from "#enums/challenges";
 import { FormChangeItem } from "#enums/form-change-item";
 import { GameModes } from "#enums/game-modes";
 import { ModifierPoolType } from "#enums/modifier-pool-type";
@@ -2065,6 +2067,10 @@ export class BattleScene extends SceneBase {
       ret++;
     }
     ret += Math.floor(waveIndex / 250);
+    // Co-op (D55): a Hardcore run's Stronger Enemies: a boss has one more shield
+    if (hardcoreOn(Challenges.STRONGER_ENEMIES, this.gameMode)) {
+      ret++;
+    }
 
     return ret;
   }

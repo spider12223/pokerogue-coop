@@ -12,4 +12,8 @@ export enum Challenges {
   PASSIVES,
   MOVESET_RANDOMIZER,
   ABILITY_RANDOMIZER,
+  /** Co-op fork (D55): toggles of co-op's Hardcore mode, only in a Hardcore game mode */
+  HARDER_HITS,
+  STRONGER_ENEMIES,
+  LEANER_REWARDS,
 }

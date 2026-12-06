@@ -7,9 +7,9 @@
 import {
   type CoopChallenge,
   type CoopRunMode,
-  isCoopChallenges,
   isCoopRunMode,
   type PlayerCount,
+  runChallengesFit,
   type SeatRecord,
 } from "#coop/protocol";
 import type { KeyValueStore } from "#coop/save/seat-store";
@@ -106,8 +106,8 @@ export function isCoopSlot(value: unknown): value is CoopSlot {
     && typeof slot["session"] === "string"
     && slot["session"].length > 0
     && (slot["runMode"] === undefined || isCoopRunMode(slot["runMode"]))
-    // A challenge run has its challenges, and no other run has any (D41)
-    && (slot["runMode"] === "challenge" ? isCoopChallenges(slot["challenges"]) : slot["challenges"] === undefined)
+    // A challenge run has its challenges, a Hardcore run once picked, and no other run has any (D41, D55)
+    && runChallengesFit(slot["runMode"], slot["challenges"])
     && (slot["players"] === undefined || slot["players"] === 2 || slot["players"] === 3)
     && (slot["debug"] === undefined || typeof slot["debug"] === "boolean")
   );

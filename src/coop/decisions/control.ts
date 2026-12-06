@@ -178,6 +178,7 @@ export type CoopDecision =
   | { kind: "SIDE_ACTION"; proposer: Seat }
   | { kind: "SIDE_PICK" }
   | { kind: "RETRY" }
+  | { kind: "CASH_OUT" }
   | { kind: "DEBUG" }
   | { kind: "REWARD_PICK" | "REWARD_TARGET" | "REROLL" }
   | { kind: "SHOP_BUY" }
@@ -212,6 +213,9 @@ export function deciderOf(decision: CoopDecision): Seat | "either" | null {
       return "host";
     case "RETRY":
       // the party is wiped: the host chooses to retry the wave or end the run (D4a)
+      return "host";
+    case "CASH_OUT":
+      // a Hardcore milestone: the host cashes out or goes on (D55)
       return "host";
     case "DEBUG":
       // the host's debug menu (D42)

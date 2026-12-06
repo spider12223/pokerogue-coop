@@ -20,6 +20,7 @@ import {
   type WireTurnMove,
 } from "#coop/decisions/turn-commands";
 import type { DecisionKey, PlayerCount, Seat } from "#coop/protocol";
+import { isCashOutPayload } from "#coop/rules/hardcore";
 import { checkMeChoice, type MeQuestion } from "#coop/rules/me-choice";
 import type { OwnerMap } from "#coop/rules/ownership";
 import { checkPartyEdit, type PartyMemberView } from "#coop/rules/party-edit";
@@ -554,6 +555,9 @@ export function checkDecisionLegal(
     case "RETRY":
       // the game over phase is what asks it: a retry or an end is legal whenever it is asked (D4a)
       return isRetryPayload(payload) ? null : reasonOf("an answer that cannot be read");
+    case "CASH_OUT":
+      // the milestone wave's end is what asks it: cashing out or going on is legal whenever it is asked (D55)
+      return isCashOutPayload(payload) ? null : reasonOf("an answer that cannot be read");
     case "EGG_SUMMARY":
       // a guest closed their summary (D30): it carries nothing
       return payload === null ? null : reasonOf("an answer that cannot be read");

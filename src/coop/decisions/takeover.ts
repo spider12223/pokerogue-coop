@@ -70,6 +70,7 @@ export function takeoverPlan(key: Pick<DecisionKey, "kind" | "ref">): TakeoverPl
       return { mode: "payload", payload: { accept: true } };
     case "SIDE_PICK":
     case "RETRY":
+    case "CASH_OUT":
       // the taker picks with the host's menu
       return ASK;
     case "REWARD_PICK":

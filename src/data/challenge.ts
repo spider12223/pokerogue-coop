@@ -5,6 +5,7 @@ import { globalScene } from "#app/global-scene";
 import { speciesDataRegistry } from "#app/global-species-data-registry";
 import { EvoCondKey, type SpeciesFormEvolution } from "#balance/pokemon-evolutions";
 import { tmPoolTiers } from "#balance/tm-pool-tiers";
+import { coopText } from "#coop/ui/text";
 import { allAbilities, allMoves } from "#data/data-lists";
 import type { PokemonSpecies, PokemonSpeciesForm } from "#data/pokemon-species";
 import { AbilityAttr } from "#enums/ability-attr";
@@ -1734,6 +1735,62 @@ export class AbilityRandomizerChallenge extends Challenge {
 }
 
 /**
+ * Co-op fork (D55): a toggle of co-op's Hardcore mode, on or off. Only a Hardcore game mode has it (it is not in
+ * `allChallenges`); what it does is in co-op's code (`src/coop/rules/hardcore.ts`), not in a challenge hook.
+ */
+abstract class CoopHardcoreChallenge extends Challenge {
+  public override get category(): ChallengeCategory {
+    return ChallengeCategory.DIFFICULTY;
+  }
+
+  public override getValue(overrideValue: number = this.value): string {
+    return i18next.t(overrideValue ? "settings:on" : "settings:off");
+  }
+}
+
+export class HarderHitsChallenge extends CoopHardcoreChallenge {
+  constructor() {
+    super(Challenges.HARDER_HITS, 1);
+  }
+
+  public override get name(): string {
+    return coopText("hardcoreHarderHits", "Enemies Hit Harder");
+  }
+
+  public override getDescription(): string {
+    return coopText("hardcoreHarderHitsDesc", "Your Pokémon take 25% more damage.");
+  }
+}
+
+export class StrongerEnemiesChallenge extends CoopHardcoreChallenge {
+  constructor() {
+    super(Challenges.STRONGER_ENEMIES, 1);
+  }
+
+  public override get name(): string {
+    return coopText("hardcoreStrongerEnemies", "Stronger Enemies");
+  }
+
+  public override getDescription(): string {
+    return coopText("hardcoreStrongerEnemiesDesc", "Enemies are 5 levels higher, and bosses have one more shield.");
+  }
+}
+
+export class LeanerRewardsChallenge extends CoopHardcoreChallenge {
+  constructor() {
+    super(Challenges.LEANER_REWARDS, 1);
+  }
+
+  public override get name(): string {
+    return coopText("hardcoreLeanerRewards", "Leaner Rewards");
+  }
+
+  public override getDescription(): string {
+    return coopText("hardcoreLeanerRewardsDesc", "One reward choice fewer after each wave, and half the money.");
+  }
+}
+
+/**
  * @param source - A challenge to copy, or an object of a challenge's properties. Missing values are treated as defaults.
  * @returns The challenge in question.
  * @throws An error if a challenge object with an invalid ID is passed in
@@ -1767,6 +1824,13 @@ export function copyChallenge(source: Challenge | any): Challenge {
       return MovesetRandomizerChallenge.loadChallenge(source);
     case Challenges.ABILITY_RANDOMIZER:
       return AbilityRandomizerChallenge.loadChallenge(source);
+    // Co-op fork (D55)
+    case Challenges.HARDER_HITS:
+      return HarderHitsChallenge.loadChallenge(source);
+    case Challenges.STRONGER_ENEMIES:
+      return StrongerEnemiesChallenge.loadChallenge(source);
+    case Challenges.LEANER_REWARDS:
+      return LeanerRewardsChallenge.loadChallenge(source);
     default:
       challengeId satisfies never;
       throw new Error("Unknown challenge copied");
@@ -1808,6 +1872,9 @@ const challengeMap: Record<Challenges, Constructor<Challenge>> = {
   [Challenges.PASSIVES]: PassivesChallenge,
   [Challenges.MOVESET_RANDOMIZER]: MovesetRandomizerChallenge,
   [Challenges.ABILITY_RANDOMIZER]: AbilityRandomizerChallenge,
+  [Challenges.HARDER_HITS]: HarderHitsChallenge,
+  [Challenges.STRONGER_ENEMIES]: StrongerEnemiesChallenge,
+  [Challenges.LEANER_REWARDS]: LeanerRewardsChallenge,
 };
 
 function getChallenge(challengeId: Challenges): Challenge {

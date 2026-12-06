@@ -1,5 +1,15 @@
 import { globalScene } from "#app/global-scene";
 import { takeCoopChallengePick } from "#coop/link/challenge-pick";
+import { type HardcoreScreen, hardcorePick, onHardcoreScreen } from "#coop/link/hardcore-pick";
+import {
+  HARDCORE_MILESTONES,
+  hardcoreBuffCount,
+  hardcoreToggles,
+  hardcoreVouchers,
+  MIN_HARDCORE_TOGGLES,
+} from "#coop/rules/hardcore";
+import { requireCoopSession } from "#coop/session";
+import { coopText } from "#coop/ui/text";
 import type { Challenge } from "#data/challenge";
 import { Button } from "#enums/buttons";
 import { ChallengeCategory } from "#enums/challenge-category";
@@ -39,6 +49,8 @@ const MAX_ROWS_TO_DISPLAY = 6;
 export class GameChallengesUiHandler extends UiHandler {
   private challengesContainer: Phaser.GameObjects.Container;
   private valuesContainer: Phaser.GameObjects.Container;
+  /** The screen's title: Hardcore's in a Hardcore run (D55) */
+  private headerText: Phaser.GameObjects.Text;
 
   private scrollCursor: number;
 
@@ -110,6 +122,9 @@ export class GameChallengesUiHandler extends UiHandler {
       .setName("text-header")
       .setOrigin(0)
       .setPositionRelative(headerBg, 8, 4);
+    this.headerText = headerText;
+    // Co-op (D55): a player who watches the host pick sees the host's screen
+    onHardcoreScreen(screen => this.showHardcoreScreen(screen));
 
     const categoryNames = this.challengeCategories.map(cat => this.getCategoryName(cat));
 
@@ -433,12 +448,14 @@ export class GameChallengesUiHandler extends UiHandler {
       i18nKey = "challenges:noneSelected";
       alphaValue = 0.5;
     }
-    this.startText
-      .setText(i18next.t(i18nKey))
-      .setAlpha(alphaValue)
-      .setPositionRelative(this.startBg, (this.startBg.width - this.startText.displayWidth) / 2, 4);
+    this.startText.setText(i18next.t(i18nKey)).setAlpha(alphaValue);
+    if (hardcorePick() !== null) {
+      this.updateHardcoreStart();
+    }
+    this.startText.setPositionRelative(this.startBg, (this.startBg.width - this.startText.displayWidth) / 2, 4);
 
     this.updatePointerHitAreas();
+    this.reportHardcoreScreen();
 
     this.challengesContainer.update();
   }
@@ -464,6 +481,13 @@ export class GameChallengesUiHandler extends UiHandler {
     this.updateText();
 
     this.getUi().moveTo(this.challengesContainer, this.getUi().length - 1);
+
+    // Co-op (D55): the Hardcore screen, where only the host picks
+    const hardcore = hardcorePick();
+    this.headerText.setText(hardcore === null ? i18next.t("challenges:title") : coopText("hardcoreMode", "Hardcore"));
+    if (hardcore?.watching && hardcore.latest !== null) {
+      this.showHardcoreScreen(hardcore.latest);
+    }
 
     this.getUi().hideTooltip();
 
@@ -520,8 +544,96 @@ export class GameChallengesUiHandler extends UiHandler {
     this.cursorObj?.setVisible(false);
     this.updateChallengeArrowsTint(this.startCursor.visible);
 
-    this.setAwardedRibbons();
+    if (hardcorePick() === null) {
+      this.setAwardedRibbons();
+    } else {
+      this.setHardcoreRewards();
+      this.reportHardcoreScreen();
+    }
   }
+
+  // #region Co-op: the Hardcore screen (D55)
+
+  /** The start line: the toggles and buffs; the host's Start needs enough toggles; a watcher sees who picks */
+  private updateHardcoreStart(): void {
+    const toggles = hardcoreToggles();
+    this.hasSelectedChallenge = toggles >= MIN_HARDCORE_TOGGLES;
+    const counts = `${hardcoreCount(toggles, "toggle")}, ${hardcoreCount(hardcoreBuffCount(toggles), "buff")}`;
+    if (hardcorePick()?.watching) {
+      const host = requireCoopSession().nameOf("host");
+      this.startText.setText(coopText("hardcoreWatching", "{{host}} picks: {{counts}}", { host, counts })).setAlpha(1);
+    } else if (this.hasSelectedChallenge) {
+      this.startText.setText(coopText("hardcoreStart", "Start: {{counts}}", { counts })).setAlpha(1);
+    } else {
+      this.startText
+        .setText(coopText("hardcorePickMore", "Pick at least {{count}} toggles", { count: MIN_HARDCORE_TOGGLES }))
+        .setAlpha(0.5);
+    }
+  }
+
+  /** With Start chosen: what the toggles give */
+  private setHardcoreRewards(): void {
+    const toggles = hardcoreToggles();
+    const [first, second, third] = HARDCORE_MILESTONES.map(wave => hardcoreVouchers(toggles, wave));
+    this.setDescription(
+      `[color=${Color.ORANGE}][shadow=${ShadowColor.ORANGE}]${coopText(
+        "hardcoreRewards",
+        "{{buffs}}, drawn at random, at the start. Egg Vouchers for each player: {{first}} if the host cashes out after wave 50, {{second}} after 100, {{third}} after 150, {{win}} for winning wave 200. A wipe before cashing out gives nothing.",
+        {
+          buffs: hardcoreCount(hardcoreBuffCount(toggles), "buff"),
+          first,
+          second,
+          third,
+          win: hardcoreVouchers(toggles, 200),
+        },
+      )}`,
+    );
+  }
+
+  /** The host's screen goes to the others */
+  private reportHardcoreScreen(): void {
+    const pick = hardcorePick();
+    if (pick === null || pick.watching || !this.active) {
+      return;
+    }
+    pick.report({
+      challenges: globalScene.gameMode.challenges
+        .filter(challenge => challenge.value !== 0)
+        .map(({ id, value, severity }) => ({ id, value, severity })),
+      tab: this.tabMenu.selectedIndex,
+      cursor: this.cursor,
+      scroll: this.scrollCursor,
+      start: this.startCursor.visible,
+    });
+  }
+
+  /** A watcher's screen shows the host's as it is */
+  private showHardcoreScreen(screen: HardcoreScreen): void {
+    if (!this.active || hardcorePick()?.watching !== true) {
+      return;
+    }
+    for (const challenge of globalScene.gameMode.challenges) {
+      const sent = screen.challenges.find(c => c.id === challenge.id);
+      challenge.value = Math.min(sent?.value ?? 0, challenge.maxValue);
+      challenge.severity = Math.min(sent?.severity ?? 0, challenge.maxSeverity);
+    }
+    if (screen.tab !== this.tabMenu.selectedIndex && screen.tab < this.challengeCategories.length) {
+      this.tabMenu.setIndex(screen.tab);
+      this.initLabels();
+    }
+    this.setScrollCursor(screen.scroll);
+    this.setCursor(Math.min(screen.cursor, MAX_ROWS_TO_DISPLAY - 1));
+    this.updateText();
+    if (screen.start) {
+      this.activateStartCursor();
+    } else {
+      this.startCursor.setVisible(false);
+      this.cursorObj?.setVisible(true);
+      this.updateChallengeArrowsTint(false);
+    }
+  }
+
+  // #endregion
 
   private deactivateStartCursor(): void {
     this.startCursor.setVisible(false);
@@ -566,6 +678,11 @@ export class GameChallengesUiHandler extends UiHandler {
     const ui = this.getUi();
     const { phaseManager } = globalScene;
     let success = false;
+    // Co-op (D55): on the Hardcore screen only the host picks, and nobody goes back (everyone has joined)
+    const hardcore = hardcorePick();
+    if (hardcore?.watching || (hardcore !== null && button === Button.CANCEL && !this.startCursor.visible)) {
+      return false;
+    }
 
     if (button === Button.CANCEL) {
       if (this.startCursor.visible) {
@@ -588,6 +705,11 @@ export class GameChallengesUiHandler extends UiHandler {
     } else if (button === Button.SUBMIT || button === Button.ACTION) {
       if (this.hasSelectedChallenge) {
         if (this.startCursor.visible) {
+          if (hardcore !== null) {
+            hardcore.start();
+            ui.playSelect();
+            return true;
+          }
           const coop = takeCoopChallengePick();
           if (coop === null) {
             phaseManager.unshiftNew("SelectStarterPhase");
@@ -705,7 +827,7 @@ export class GameChallengesUiHandler extends UiHandler {
   // -------------------------------------------------------------------------------------------------------------------
 
   private canHandlePointer(): boolean {
-    return this.isPointerInputEnabled() && this.challengesContainer.visible;
+    return this.isPointerInputEnabled() && this.challengesContainer.visible && hardcorePick()?.watching !== true;
   }
 
   /**
@@ -1043,4 +1165,11 @@ export class GameChallengesUiHandler extends UiHandler {
     }
     this.cursorObj = null;
   }
+}
+
+/** Co-op (D55): "1 toggle", "3 toggles"; "1 buff", "2 buffs" */
+function hardcoreCount(count: number, what: "toggle" | "buff"): string {
+  return count === 1
+    ? coopText(`hardcoreOne_${what}`, `1 ${what}`)
+    : coopText(`hardcoreMany_${what}`, `{{count}} ${what}s`, { count });
 }

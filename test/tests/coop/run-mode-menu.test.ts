@@ -86,11 +86,12 @@ describe("Co-op: Classic or Endless (D39)", () => {
     await tick();
     await choose("Host a game");
     expect(texts.at(-1)).toBe(i18next.t("menu:selectGameMode"));
-    // and Challenge when hosting (D41)
+    // and Challenge (D41) and Hardcore (D55) when hosting
     expect(labels()).toEqual([
       i18next.t("gameMode:classic"),
       i18next.t("gameMode:endless"),
       GameMode.getModeName(GameModes.CHALLENGE),
+      "Hardcore",
       i18next.t("menu:cancel"),
     ]);
 

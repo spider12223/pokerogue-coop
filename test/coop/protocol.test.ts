@@ -388,3 +388,32 @@ describe("canonical JSON and hash", () => {
     expect(hashCanonical("x")).toMatch(/^[0-9a-f]{14}$/);
   });
 });
+
+describe("Hardcore (D55)", () => {
+  const harder = { id: 22, value: 1, severity: 0 };
+
+  it("HELLO: a Hardcore run has no challenges until the host started, then the ones picked", () => {
+    expect(isHelloPayload({ ...hello, runMode: "hardcore" })).toBe(true);
+    expect(isHelloPayload({ ...hello, runMode: "hardcore", challenges: [harder] })).toBe(true);
+    expect(isHelloPayload({ ...hello, runMode: "hardcore", challenges: [{ ...harder, id: -1 }] })).toBe(false);
+    expect(isHelloPayload({ ...hello, runMode: "hardcorer" })).toBe(false);
+  });
+
+  it("START carries the buffs the host drew, as names", () => {
+    expect(isStartPayload({ ...start, buffs: ["SHINY_CHARM", "EXP_CHARM"] })).toBe(true);
+    expect(isStartPayload({ ...start, buffs: [] })).toBe(true);
+    for (const bad of [["SHINY_CHARM", 3], "SHINY_CHARM", [""], ["x".repeat(33)]]) {
+      expect(isStartPayload({ ...start, buffs: bad })).toBe(false);
+    }
+  });
+
+  it("LOBBY: the host's Hardcore screen, as it is, and its Start with the buffs", () => {
+    const screen = { t: "hardcore", challenges: [harder], tab: 1, cursor: 3, scroll: 0, start: false };
+    expect(isLobbyMessage(screen)).toBe(true);
+    expect(isLobbyMessage({ ...screen, start: true, buffs: ["LOCK_CAPSULE"] })).toBe(true);
+    expect(isLobbyMessage({ ...screen, cursor: -1 })).toBe(false);
+    expect(isLobbyMessage({ ...screen, start: "yes" })).toBe(false);
+    expect(isLobbyMessage({ ...screen, challenges: [{ id: 22, value: 1 }] })).toBe(false);
+    expect(isLobbyMessage({ ...screen, buffs: [7] })).toBe(false);
+  });
+});

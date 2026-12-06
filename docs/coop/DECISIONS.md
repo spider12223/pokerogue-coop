@@ -1590,6 +1590,55 @@ as 3 Egg Vouchers and a Golden Egg Voucher for everyone, old and new players ali
 - The browser tests and shots read on through a message before the title menu (`waitForTitle`), as a fresh profile
   now has one.
 
+## D55. Hardcore mode
+
+Sam (2026-12-06): a mode whose toggles make the run harder; more toggles, more rewards; every 2 toggles a buff; the
+host picks and the others watch. Settled with him: rewards at milestones the host cashes out or continues past (each
+milestone doubles them; a wipe before cashing out loses them), random buffs, no retry, straight into Host a game,
+"Classic length", and the others see the host's picks live once everyone has joined.
+
+- **Hosting:** Host a game offers **Hardcore** after Classic, Endless and Challenge (2 or 3 players; not Find a partner).
+  The room is made and the code shown as for any run; nothing is picked yet.
+- **The Hardcore screen:** once every player has joined, it opens for all of them. Only the host moves the cursor and
+  flips toggles; the others see each flip, the host's cursor, the tab, the count and the buffs it earns as they change
+  ("{host} picks: N toggles, M buffs"). The host's **Start** needs at least 2 toggles on: the rules are locked, the buffs drawn
+  and shown to everyone, and everyone goes on to the starter select. A player who drops while the host picks keeps their
+  seat (D20) and sees the current picks when back.
+- **Toggles**, 1 point each whatever their setting: the game's own challenges (only one type, with the type picked; only
+  one generation; permadeath; limited catches; limited support; inverse types; flipped stats; random movesets; random
+  abilities; fresh starters; no passives; upstream's two starter-cost challenges are switched off there, so not here
+  either), and three of co-op's own:
+  **Enemies hit harder** (our Pokémon take 25% more damage), **Stronger enemies** (enemies 5 levels higher; a boss has one
+  more shield), **Leaner rewards** (one reward choice fewer; half the money).
+- **Buffs:** one per 2 toggles, drawn at random without repeats when the host starts, the same for every player; each is
+  one of the game's items, given to the team before the first wave: Shiny Charm, Ability Charm, Amulet Coin, Exp. Charm,
+  Healing Charm, Catching Charm, Golden Poké Ball (one reward choice more), Lock Capsule.
+- **Milestones:** after the waves 50, 100 and 150 are won, the host chooses **Cash out** or **Continue** (the others see
+  "{host} is deciding…"). Cashing out gives every player, on their own account, (toggles ÷ 2, rounded down) Egg Vouchers
+  times 1, 2 or 4 there, and ends the run. Winning wave 200 gives 8 times, besides the win's own rewards. A wipe gives
+  nothing: a Hardcore run has no retry (D4a).
+- **Length:** Classic's 200 waves.
+- **Title screen:** the yellow line beside the logo (where PokéRogue shows its event lines) says "New: Hardcore Mode!"
+  until the end of 2026, in place of the random line; the patch notes say it too.
+
+Implementation:
+
+- A Hardcore run is a co-op challenge run (`GameModes.CHALLENGE`) whose game mode also holds co-op's three toggles as
+  challenges (`Challenges.HARDER_HITS`, `STRONGER_ENEMIES`, `LEANER_REWARDS`, `createCoopGameMode(..., hardcore)`), so
+  the challenge screen, the save, the resume and the state hash carry them like the game's own. Their effects are hooks
+  gated by `hardcoreOn` (`src/coop/rules/hardcore.ts`), never true outside co-op: `Pokemon.damageAndUpdate`, the
+  `Battle` constructor's enemy levels, `getEncounterBossSegments`, `SelectModifierPhase.getModifierCount` (before the debug
+  menu's count) and `MoneyRewardPhase` (not `getWaveMoneyAmount`: the shop's prices read it).
+- The screen is the game's challenge screen on every client; the host's every redraw goes out as a `hardcore` lobby
+  message (challenges, tab, cursor, scroll, start), which a watcher's screen shows as it is; a returning player gets the
+  last one again. Start sends the final one with the buffs; the guests' screen ends on it (`src/coop/link/hardcore-pick.ts`).
+- The host draws the buffs with `Math.random`, as it draws the run seed (D3); they go to the others in the Start message
+  and in START (a run played again draws them at START), and every client gives them before the first wave.
+- The milestone is `CoopCashOutPhase`, after the wave's victory and before anything else of its end: a `CASH_OUT`
+  decision of the host (key `(wave, 0, CASH_OUT)`; take-over asks, D17). A cash out ends the run as a game over that is not
+  a wipe (`GameOverPhase(false, wave)`), with each client giving its own player the vouchers. `COOP_PROTOCOL_VERSION`
+  14; the relay does not read payloads, so it needs no deploy.
+
 ## See also
 
 - [HOW-TO-PLAY.md](HOW-TO-PLAY.md): co-op for players.

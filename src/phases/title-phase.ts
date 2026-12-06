@@ -8,9 +8,11 @@ import { speciesDataRegistry } from "#app/global-species-data-registry";
 import { activeOverrides } from "#app/overrides";
 import { Phase } from "#app/phase";
 import { bypassLogin } from "#constants/app-constants";
+import { openHardcorePick } from "#coop/link/hardcore-pick";
 import { takeInvite } from "#coop/link/invite";
 import { type CoopTitleCallbacks, createCoopTitleOption, showJoinForm } from "#coop/link/lobby";
 import { startPlayAgain } from "#coop/link/play-again";
+import { showHardcoreBuffs } from "#coop/rules/hardcore";
 import { giveCelebrationGift } from "#coop/save/celebration-gift";
 import { tryAutoRejoin } from "#coop/save/rejoin";
 import { offerSaveBackup } from "#coop/save/save-backup-offer";
@@ -232,10 +234,20 @@ export class TitlePhase extends Phase {
     return {
       onConnected: () => {
         this.coop = true;
-        // The run's kind (D39, D41): the host chose it, the guest's `HELLO` said it
-        const runMode = getCoopSession()?.runMode;
+        const session = getCoopSession();
+        // A new Hardcore run: everyone has joined, the host picks its toggles now while the others watch (D55)
+        if (session?.runMode === "hardcore" && session.challenges.length === 0) {
+          openHardcorePick(buffs => showHardcoreBuffs(buffs, () => this.coopCallbacks().onConnected()));
+          return;
+        }
+        // The run's kind (D39, D41, D55): the host chose it, the guest's `HELLO` said it
+        const runMode = session?.runMode;
         this.gameMode =
-          runMode === "endless" ? GameModes.ENDLESS : runMode === "challenge" ? GameModes.CHALLENGE : GameModes.CLASSIC;
+          runMode === "endless"
+            ? GameModes.ENDLESS
+            : runMode === "challenge" || runMode === "hardcore"
+              ? GameModes.CHALLENGE
+              : GameModes.CLASSIC;
         ui.setMode(UiMode.MESSAGE);
         ui.clearText();
         this.end();
@@ -414,7 +426,7 @@ export class TitlePhase extends Phase {
   end(): void {
     if (!this.loaded && !globalScene.gameMode.isDaily) {
       globalScene.gameMode = this.coop
-        ? createCoopGameMode(this.gameMode, getCoopSession()?.challenges)
+        ? createCoopGameMode(this.gameMode, getCoopSession()?.challenges, getCoopSession()?.runMode === "hardcore")
         : getGameMode(this.gameMode);
       // A co-op host chose its challenges before hosting (D41)
       if (this.gameMode === GameModes.CHALLENGE && !this.coop) {

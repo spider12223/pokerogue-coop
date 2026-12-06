@@ -26,6 +26,7 @@ export const PATCH_NOTES: readonly PatchNote[] = [
   {
     date: "2026-12-06",
     new: [
+      "Hardcore Mode (Host a game > Hardcore): once everyone has joined, the host flips toggles while everyone watches live. The game's challenges, plus Enemies Hit Harder, Stronger Enemies and Leaner Rewards. Every 2 toggles give the team a random buff. After waves 50, 100 and 150 the host can cash out for Egg Vouchers for everyone, or continue for double. A wipe gives nothing, and there is no retry.",
       "A thank-you gift, since so many of you play co-op: until the end of 2026, everyone who opens the game gets 3 Egg Vouchers and a Golden Egg Voucher, once per account.",
       "Point at the eye on an HP box to see what it does (Hide, or Show when the box is away). The first co-op battle also says it once in the chat.",
     ],

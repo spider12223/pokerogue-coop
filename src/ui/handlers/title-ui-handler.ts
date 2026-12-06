@@ -11,6 +11,7 @@ import { fetchPlayersOnline, playersOnlineRelay } from "#coop/link/players-onlin
 import { addPatchNotesLink } from "#coop/ui/patch-notes";
 import { sourceUrlOf } from "#coop/ui/source-link";
 import { coopText } from "#coop/ui/text";
+import { coopTitleNews } from "#coop/ui/title-news";
 import { getSplashMessages } from "#data/splash-messages";
 import { SpeciesId } from "#enums/species-id";
 import { TextStyle } from "#enums/text-style";
@@ -229,6 +230,12 @@ export class TitleUiHandler extends OptionSelectUiHandler {
 
     this.splashMessage = randItem(getSplashMessages());
     this.splashMessageText.setText(i18next.t(this.splashMessage, this.getSplashMessageI18nParams()));
+    // Co-op (D55): what is new in co-op, while it is new, in place of the random line
+    const news = coopTitleNews();
+    if (news !== null) {
+      this.splashMessage = "";
+      this.splashMessageText.setText(news);
+    }
 
     const betaText = isBeta || isDev ? " (Beta)" : "";
     this.appVersionText.setText("v" + version + betaText);
