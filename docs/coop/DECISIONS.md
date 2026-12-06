@@ -1335,6 +1335,12 @@ changes, so they cannot desync a run. Co-op only; solo play keeps upstream's scr
   browser (`coopHiddenBoxes`). Mouse or touch only. Room for the eye: our name is shortened 10 sooner; an enemy's level
   of three digits moves left by one (the name leaves that room, as it does for upstream's four digits), one of four
   digits (Endless) one further, and the name before it is shortened by one more.
+  **What it does** (Sam, 2026-12-06: players should know what the button does): while the mouse is on the eye, "Hide"
+  (or "Show" while the box is away) stands just above it in the party screen's small font (`pkmnems`); at the screen's
+  edge it goes inwards from the eye. There is no room beside the eye for a word always there (it would shorten fused
+  names to four or five letters). The first time a browser shows the eyes in a co-op session, a chat note says once
+  "Tip: the eye on an HP box hides it. Only your screen changes." (`coopHideTipShown`; not marked without a chat, so it
+  waits for one).
 - **Zoom out:** the battlefield (the Pokémon, their bases, the trainers) shrinks around its middle, from 100% to 60% in
   steps of 10%, with the mouse wheel over the game (a burst of wheel events is one step) or two buttons, numpad minus and
   plus at first, rebindable in the keyboard settings. The background stays as it is; the game's own zoom (a big Pokémon,
@@ -1568,6 +1574,21 @@ For now, only keep the co-op fusion."
 - **Tab buttons:** the previous and next tab buttons (F, R; a pad's LB, RB) reach a screen only if it is on the list in
   `UiInputs.buttonCycleOption`; the Co-op tab never was, so they did nothing there, and Experimental, after it, could
   not be reached by them. Both are on it.
+
+## D54. The celebration gift (December 2026)
+
+Sam (2026-12-06): "Since a lot of players have been playing, I would like to give everyone a couple of tokens", chosen
+as 3 Egg Vouchers and a Golden Egg Voucher for everyone, old and new players alike.
+
+- **Who:** every local account (the co-op website and pack, `bypassLogin`) that reaches the title screen before
+  2027-01-01 00:00 UTC, once. A build with pokerogue.net's accounts gives nothing (it would be their account).
+- **How:** before the title menu (before the backup offer), the counts go up by 3 regular and 1 Golden, the account is
+  saved, and a message thanks the player: "So many of you play co-op: thank you! A gift for you: 3 Egg Vouchers and a
+  Golden Egg Voucher." The account notes it with its one-time changes (`appliedMigrators["coop-celebration-2026-12"]`,
+  as upstream's 1.12.0.3 migrator that gave vouchers): the note is in the account's file, so a backup brought back gets
+  nothing twice, and an account brought from pokerogue.net (D31) gets the gift too. `src/coop/save/celebration-gift.ts`.
+- The browser tests and shots read on through a message before the title menu (`waitForTitle`), as a fresh profile
+  now has one.
 
 ## See also
 

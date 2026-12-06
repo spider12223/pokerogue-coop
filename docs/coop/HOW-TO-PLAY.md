@@ -143,6 +143,8 @@ one left (a gym leader for a gym leader); only then does one come back.
 
 ## Eggs, vouchers and your account
 
+- **Thank-you gift:** until the end of 2026, everyone who opens the game gets 3 Egg Vouchers and a Golden Egg Voucher,
+  once per account.
 - An egg or a voucher won in the run goes to **both** of you. Eggs hatch between waves, each in its own player's game.
   The host waits while a guest looks at what hatched for them ("… is looking at their eggs…").
 - **Menu > Egg Gacha** works in the middle of a run; your friend waits while you are in the machine.
@@ -198,7 +200,7 @@ server collects logs. It contains your display names and what you chose in the r
 | Chat with your partner | **H** (Enter sends, Esc closes) | | **Chat** button, top right |
 | Debug window (host, when on) | **F8** | | |
 | Zoom the battlefield out / in (your screen only) | mouse wheel, or **numpad −** / **numpad +** | | |
-| Hide or show an HP box (your screen only) | click its small eye (an enemy's by its level, yours by its name) | | tap the eye |
+| Hide or show an HP box (your screen only) | click its small eye (an enemy's by its level, yours by its name; point at it to see "Hide" or "Show") | | tap the eye |
 
 The keys can be changed in **Menu > Settings > Keyboard**.
 

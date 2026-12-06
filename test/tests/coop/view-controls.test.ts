@@ -6,14 +6,19 @@
 
 import { settings } from "#app/global-settings-manager";
 import { battlerBox } from "#coop/cosmetic/cosmetic-tag";
+import { CoopLink } from "#coop/link/link";
+import { createLoopbackPair } from "#coop/transport/loopback";
+import { ReliableTransport } from "#coop/transport/reliable";
 import {
   boxShiftOf,
   HIDDEN_BOXES_KEY,
+  HIDE_TIP_KEY,
   hideButtonOf,
   isBoxHidden,
   loadHiddenBoxes,
   toggleBoxHidden,
 } from "#coop/ui/box-hide";
+import { chatInfo, startChat, stopChat } from "#coop/ui/chat";
 import { coopFieldZoom, FIELD_ZOOM_KEY, loadFieldZoom, onFieldWheel, stepFieldZoom } from "#coop/ui/field-zoom";
 import { enemyBoxPlaceForThree } from "#coop/ui/three-field";
 import { Gender } from "#data/gender";
@@ -51,6 +56,7 @@ describe("Co-op: each player's view of the battle (D44)", () => {
     vi.restoreAllMocks();
     localStorage.removeItem(HIDDEN_BOXES_KEY);
     localStorage.removeItem(FIELD_ZOOM_KEY);
+    localStorage.removeItem(HIDE_TIP_KEY);
     loadHiddenBoxes();
     loadFieldZoom();
   });
@@ -299,6 +305,30 @@ describe("Co-op: each player's view of the battle (D44)", () => {
       expect(isBoxHidden(first)).toBe(false);
       expect(isBoxHidden(second)).toBe(true);
       expect(boxShiftOf(second.getBattleInfo())).toBeGreaterThan(0);
+    });
+
+    it("is explained once in a note, the first time this browser shows it in a co-op session's chat", async () => {
+      const [near] = createLoopbackPair();
+      const link = new CoopLink({
+        seat: "host",
+        reliable: new ReliableTransport(near),
+        names: { mine: "Sam", theirs: "Alex" },
+      });
+      startChat(link, "Sam");
+      try {
+        await start();
+        const tips = chatInfo()?.lines.filter(line => line.includes("the eye on an HP box hides it")) ?? [];
+        expect(tips).toEqual(["Tip: the eye on an HP box hides it. Only your screen changes."]);
+        expect(localStorage.getItem(HIDE_TIP_KEY)).toBe("1");
+      } finally {
+        stopChat();
+        link.close();
+      }
+    });
+
+    it("keeps its note for later when there is no chat to put it in", async () => {
+      await start();
+      expect(localStorage.getItem(HIDE_TIP_KEY) ?? null).toBeNull();
     });
 
     it("is not there in solo play", async () => {

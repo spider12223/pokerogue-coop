@@ -559,15 +559,17 @@ export function stopChat(): void {
 /**
  * A note of the game for this player that must not stop the game (a partner released one of their Pokémon): a line in the
  * box, and in the corner for a few seconds while the box is closed
+ * @returns Whether it was noted: not without a co-op session's chat
  */
-export function chatNote(text: string): void {
+export function chatNote(text: string): boolean {
   if (parts === null || chat === null) {
-    return;
+    return false;
   }
   addLine("note", text);
   if (!chat.open) {
     toast(text, null);
   }
+  return true;
 }
 
 /** The chat key (D38): open the box, or close it */

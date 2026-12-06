@@ -225,7 +225,19 @@ export async function waitForTitle(client: Client): Promise<void> {
       intervals: [1000],
     })
     .toBe("TitlePhase");
-  await expect.poll(() => ui(client), { timeout: 60_000 }).toBe("TITLE");
+  // A message before the title menu (the celebration gift of a new account, D54) is read on, as a player would
+  await expect
+    .poll(
+      async () => {
+        const mode = await ui(client);
+        if (mode === "MESSAGE") {
+          await press(client, "ACTION");
+        }
+        return mode;
+      },
+      { timeout: 60_000, intervals: [500] },
+    )
+    .toBe("TITLE");
   // The options appear a moment after the screen
   await client.page.waitForTimeout(1500);
 }

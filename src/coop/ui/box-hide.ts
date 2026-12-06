@@ -9,9 +9,13 @@ import { globalScene } from "#app/global-scene";
 import { settings } from "#app/global-settings-manager";
 import { drawPixels, MARK_COLORS } from "#coop/cosmetic/cosmetic-tag";
 import { isCoop } from "#coop/session";
+import { chatNote } from "#coop/ui/chat";
+import { coopText } from "#coop/ui/text";
+import { TextStyle } from "#enums/text-style";
 import type { Pokemon } from "#field/pokemon";
 import type { SettingsUpdateEventArgs } from "#types/event-bus-types";
 import type { BattleInfo } from "#ui/battle-info";
+import { addTextObject } from "#ui/text";
 
 /**
  * The hide button of the HP boxes (DECISIONS D44): a small eye on every box (an enemy's on its level's row, before its type
@@ -27,6 +31,8 @@ import type { BattleInfo } from "#ui/battle-info";
 
 /** Where the hidden places are kept in this browser */
 export const HIDDEN_BOXES_KEY = "coopHiddenBoxes";
+/** Whether this browser was told once what the eye does */
+export const HIDE_TIP_KEY = "coopHideTipShown";
 
 /** A place of the field: whose side, and the field index */
 type BoxPlace = `${"player" | "enemy"}:${number}`;
@@ -189,15 +195,44 @@ function makeHandle(info: BattleInfo, pokemon: Pokemon): Handle {
   // (the press is caught a little around the eye: it is only 7 by 5)
   const hit = globalScene.add.rectangle(0, 0, HIT_WIDTH, HIT_HEIGHT, 0x000000, 0.001).setOrigin(0.5);
   const eye = globalScene.add.graphics();
-  const container = globalScene.add.container(0, 0, [hit, eye]).setName("coop_hide");
-  hit.setInteractive({ useHandCursor: true }).on("pointerdown", () => {
-    const owner = pokemonOf(info) ?? pokemon;
-    toggleBoxHidden(owner);
-  });
-  info.add(container);
+  // What a press does, above the eye while the mouse is on it: the box has no room for it beside the eye
+  const label = addTextObject(0, -3, "", TextStyle.PARTY).setVisible(false);
+  const container = globalScene.add.container(0, 0, [hit, eye, label]).setName("coop_hide");
   const handle = { container, eye, player: pokemon.isPlayer(), away: false };
+  hit
+    .setInteractive({ useHandCursor: true })
+    .on("pointerdown", () => {
+      const owner = pokemonOf(info) ?? pokemon;
+      toggleBoxHidden(owner);
+      label.setVisible(false);
+    })
+    .on("pointerover", () => {
+      // (at the screen's edge while the box is away: the word goes inwards from the eye)
+      const towards = handle.away ? (handle.player ? 1 : 0) : 0.5;
+      label
+        .setText(handle.away ? coopText("showBox", "Show") : coopText("hideBox", "Hide"))
+        .setOrigin(towards, 1)
+        .setX((towards - 0.5) * -EYE_WIDTH)
+        .setVisible(true);
+    })
+    .on("pointerout", () => label.setVisible(false));
+  info.add(container);
   handles.set(info, handle);
   return handle;
+}
+
+/** The first time this browser shows the eyes in a co-op battle: a note says once what they do */
+function tipHideEye(): void {
+  try {
+    if (
+      !localStorage.getItem(HIDE_TIP_KEY)
+      && chatNote(coopText("hideBoxTip", "Tip: the eye on an HP box hides it. Only your screen changes."))
+    ) {
+      localStorage.setItem(HIDE_TIP_KEY, "1");
+    }
+  } catch {
+    // a browser that keeps nothing: no tip, rather than one every battle
+  }
 }
 
 /** The Pokémon a box belongs to now: the field's Pokémon whose box it is */
@@ -221,6 +256,9 @@ export function syncHideButton(pokemon: Pokemon, instant = true): void {
   }
   const player = pokemon.isPlayer();
   const handle = handles.get(info) ?? makeHandle(info, pokemon);
+  if (settings.coop.boxHandles) {
+    tipHideEye();
+  }
   // (the Co-op settings can take the buttons off: every box is then shown, D47)
   const away = settings.coop.boxHandles && hidden.has(placeOf(pokemon));
   handle.away = away;

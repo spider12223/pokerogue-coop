@@ -89,6 +89,11 @@ const ALLOWED: Record<string, { counts: Record<string, number>; why: Why; note?:
     why: "account",
     note: "when the account was backed up or the offer put off (title screen); no run reads it",
   },
+  "src/coop/save/celebration-gift.ts": {
+    counts: { "Date.now": 1 },
+    why: "account",
+    note: "whether the celebration gift is still given, and when the account got it (title screen, D54); no run reads it",
+  },
   "src/coop/sync/sim-rng.ts": { counts: { randInt: 1 }, why: "solo-only", note: "simRandInt in solo play" },
   "src/coop/transport/transport.ts": { counts: { "Date.now": 1 }, why: "ui", note: "transport clock, not simulation" },
   "src/data/egg.ts": {

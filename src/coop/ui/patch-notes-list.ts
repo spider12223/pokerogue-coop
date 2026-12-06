@@ -24,6 +24,13 @@ export interface PatchNote {
 
 export const PATCH_NOTES: readonly PatchNote[] = [
   {
+    date: "2026-12-06",
+    new: [
+      "A thank-you gift, since so many of you play co-op: until the end of 2026, everyone who opens the game gets 3 Egg Vouchers and a Golden Egg Voucher, once per account.",
+      "Point at the eye on an HP box to see what it does (Hide, or Show when the box is away). The first co-op battle also says it once in the chat.",
+    ],
+  },
+  {
     date: "2026-11-30",
     new: [
       "Experimental: a new settings tab where new fun things start out, each off until you turn it on.",
