@@ -24,6 +24,12 @@ export interface PatchNote {
 
 export const PATCH_NOTES: readonly PatchNote[] = [
   {
+    date: "2026-12-09",
+    fixed: [
+      "In a co-op Challenge or Hardcore run, a Pokémon that evolves into something the challenge forbids now leaves the field even when its player has nothing else allowed: the partner sends one in, as after a faint.",
+    ],
+  },
+  {
     date: "2026-12-06",
     new: [
       "Hardcore Mode (Host a game > Hardcore): once everyone has joined, the host flips toggles while everyone watches live. The game's challenges, plus Enemies Hit Harder, Stronger Enemies and Leaner Rewards. Every 2 toggles give the team a random buff. After waves 50, 100 and 150 the host can cash out for Egg Vouchers for everyone, or continue for double. A wipe gives nothing, and there is no retry.",

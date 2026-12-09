@@ -297,6 +297,9 @@ In a game of three each player owns 2 of the 6 (D40).
   - Forced switches (Roar, Whirlwind, Dragon Tail, Red Card): a random pick from the bench of the dragged-out Pokémon's
     owner; if that bench is empty, from the partner's bench; if both are empty, the move fails as upstream. The pick
     uses the seeded battle RNG, so both clients get the same one.
+  - A Pokémon the run's challenge no longer allows (it evolved into a forbidden type) leaves at the start of the next
+    turn and is replaced as a fainted one is (`FAINT_SWITCH`): its owner picks from their bench, else the partner from
+    theirs; with neither, it stays (2026-12-09; before, only its controller's bench counted).
 - Ownership changes only through a trade (D11), a catch (D10) or a Mystery Encounter (D29). A Pokémon that leaves the
   party (a release, a fusion) loses its owner entry.
 - Party edits on the reward screen (reorder, rename, …) apply only to the player's own Pokémon; a release may be of a

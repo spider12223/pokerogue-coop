@@ -19,6 +19,8 @@ export class SwitchPhase extends BattlePhase {
   private readonly switchType: SwitchType;
   private readonly isModal: boolean;
   private readonly doReturn: boolean;
+  /** Co-op (D7): whose bench may refill the slot, when `isModal` and `doReturn` do not say it (a forced switch) */
+  private readonly coopReason: SwitchReason | undefined;
 
   /**
    * Creates a new SwitchPhase
@@ -29,14 +31,22 @@ export class SwitchPhase extends BattlePhase {
    * @param doReturn Indicates if the party member on the field should be
    * recalled to ball or has already left the field. Passed to {@linkcode SwitchSummonPhase},
    * and is (ostensibly) only set to `false` from `FaintPhase`.
+   * @param coopReason - Co-op: the switch's reason, when it is neither a faint nor the player's own choice
    */
-  constructor(switchType: SwitchType, fieldIndex: number, isModal: boolean, doReturn: boolean) {
+  constructor(
+    switchType: SwitchType,
+    fieldIndex: number,
+    isModal: boolean,
+    doReturn: boolean,
+    coopReason?: SwitchReason,
+  ) {
     super();
 
     this.switchType = switchType;
     this.fieldIndex = fieldIndex;
     this.isModal = isModal;
     this.doReturn = doReturn;
+    this.coopReason = coopReason;
   }
 
   /** Co-op: whether this is the replacement of a Pokémon that fainted (the only switch the arrange step may supersede) */
@@ -78,7 +88,7 @@ export class SwitchPhase extends BattlePhase {
 
     // Co-op (D7): a faint is replaced from the owner's bench, then the partner's; any other switch from the controller's
     // own. Nothing to choose from means no switch (upstream behaviour when there is no bench).
-    const reason = this.isModal && !this.doReturn ? "faint" : "voluntary";
+    const reason = this.coopReason ?? (this.isModal && !this.doReturn ? "faint" : "voluntary");
     if (isCoop() && switchTargets(fieldIndex, reason).length === 0) {
       return super.end();
     }

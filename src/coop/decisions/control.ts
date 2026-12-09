@@ -126,7 +126,8 @@ export function legalBench(): PlayerPokemon[] {
  * - `voluntary`: the player switches (the Pokémon command, a move that switches its user out, the post-battle switch)
  * - `faint`: the Pokémon in the slot fainted and has to be replaced
  * - `forced`: the Pokémon in the slot is dragged out by Roar, Whirlwind, Dragon Tail or Red Card (D7, amended); the
- *   replacement is a random pick from the same pool as after a faint
+ *   replacement is a random pick from the same pool as after a faint. Also a Pokémon the run's challenge no longer
+ *   allows: its owner picks from the same pool, as after a faint (`FAINT_SWITCH`)
  */
 export type SwitchReason = "voluntary" | "faint" | "forced";
 

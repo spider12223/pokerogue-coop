@@ -1,7 +1,9 @@
 import { globalScene } from "#app/global-scene";
 import { isLinked } from "#coop/decisions/bridge";
+import { isCoop } from "#coop/session";
 import { coopCheckpoint } from "#coop/sync/checkpoints";
 import { BattlerIndex, fieldIndexOfBattler, isPlayerBattler } from "#enums/battler-index";
+import { SwitchType } from "#enums/switch-type";
 import { TurnInitEvent } from "#events/battle-scene";
 import type { PlayerPokemon } from "#field/pokemon";
 import {
@@ -37,7 +39,20 @@ export class TurnInitPhase extends FieldPhase {
           || (globalScene.currentBattle.double && !allowedPokemon[0].isActive(true))
         ) {
           // If there is at least one pokemon in the back that is legal to switch in, force a switch.
-          p.switchOut();
+          if (isCoop()) {
+            // Co-op (D7): replaced as a fainted one is, from its owner's bench, else the partner's; a phase, so a linked
+            // turn waits for the sequenced choice before it goes on (`switchOut` opens the party screen and moves on)
+            globalScene.phaseManager.unshiftNew(
+              "SwitchPhase",
+              SwitchType.SWITCH,
+              p.getFieldIndex(),
+              true,
+              true,
+              "forced",
+            );
+          } else {
+            p.switchOut();
+          }
         } else {
           // If there are no pokemon in the back but we're not game overing, just hide the pokemon.
           // This should only happen in double battles.

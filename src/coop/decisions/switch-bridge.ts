@@ -39,7 +39,8 @@ export function isSwitchPayload(value: unknown): value is SwitchPayload {
 
 /**
  * Decide who goes into the slot `fieldIndex`, whose Pokémon left it.
- * - faint: the owner of the fainted Pokémon picks from their bench, else the partner from theirs
+ * - faint, and forced (the challenge no longer allows the Pokémon): the owner of the Pokémon that left picks from their
+ *   bench, else the partner from theirs
  * - voluntary (a pivot): the controller of the slot picks from their own bench
  *
  * The decider sees the party screen; the other client waits. Both return the same payload, already checked against
@@ -56,7 +57,9 @@ export async function coopDecideSwitch(options: {
 }): Promise<SwitchPayload> {
   const { fieldIndex, reason, leavingId, partyMode } = options;
   const { waveIndex: wave, turn } = globalScene.currentBattle;
-  const faint = reason === "faint";
+  // A Pokémon that must leave (forced) is replaced as a fainted one is: same targets, same decider, same key kind, so the
+  // host's legality check (`legal.ts`, which reads the reason from the key's kind) agrees with this client
+  const faint = reason !== "voluntary";
   const key = faint ? faintSwitchKey(wave, turn, leavingId) : pivotSwitchKey(wave, turn, leavingId);
   const decider = faint
     ? deciderOf({ kind: "FAINT_SWITCH", fieldIndex })

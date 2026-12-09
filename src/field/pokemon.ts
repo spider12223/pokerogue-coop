@@ -24,9 +24,7 @@ import { BASE_HIDDEN_ABILITY_RATE, BASE_SHINY_CHANCE, SHINY_EPIC_CHANCE, SHINY_V
 import type { FORCED_RIVAL_SIGNATURE_MOVES } from "#balance/signature-moves";
 import { getStarterValueFriendshipCap, TRAINER_MAX_FRIENDSHIP_WAVE, TRAINER_MIN_FRIENDSHIP } from "#balance/starters";
 import { debugDamage } from "#coop/debug/hooks";
-import { isLinked, reportBridgeError } from "#coop/decisions/bridge";
-import { coopSwitchFilter, giveOwnerOf, isAllowedSwitch, mayAddBeside, switchTargets } from "#coop/decisions/control";
-import { coopDecideSwitch } from "#coop/decisions/switch-bridge";
+import { giveOwnerOf, mayAddBeside } from "#coop/decisions/control";
 import { coopEnemyStat } from "#coop/rules/enemy-buff";
 import { DAMAGE_TAKEN_FACTOR, hardcoreOn } from "#coop/rules/hardcore";
 import { getCoopSession, isCoop } from "#coop/session";
@@ -6266,29 +6264,6 @@ export class PlayerPokemon extends Pokemon {
    * the field.
    */
   switchOut(switchType: SwitchType = SwitchType.SWITCH): Promise<void> {
-    // Co-op (D7): only the controller's own bench can come in; with none, this Pokémon stays
-    if (isCoop() && switchTargets(this.getFieldIndex(), "voluntary").length === 0) {
-      return Promise.resolve();
-    }
-    if (isLinked()) {
-      // Co-op with a network: the replacement is a sequenced decision (D2, D7)
-      this.leaveField(switchType === SwitchType.SWITCH);
-      const fieldIndex = this.getFieldIndex();
-      return coopDecideSwitch({
-        fieldIndex,
-        reason: "voluntary",
-        leavingId: this.id,
-        partyMode: PartyUiMode.FAINT_SWITCH,
-      })
-        .then(({ partyIndex }) => {
-          if (partyIndex !== null) {
-            globalScene.phaseManager.queueDeferred("SwitchSummonPhase", switchType, fieldIndex, partyIndex, false);
-          }
-          return globalScene.ui.setMode(UiMode.MESSAGE);
-        })
-        .then(() => undefined)
-        .catch(reportBridgeError);
-    }
     return new Promise(resolve => {
       this.leaveField(switchType === SwitchType.SWITCH);
 
@@ -6297,11 +6272,7 @@ export class PlayerPokemon extends Pokemon {
         PartyUiMode.FAINT_SWITCH,
         this.getFieldIndex(),
         (slotIndex: number, _option: PartyOption) => {
-          if (
-            slotIndex >= globalScene.currentBattle.getPlayerBattlerCount()
-            && slotIndex < 6
-            && (!isCoop() || isAllowedSwitch(this.getFieldIndex(), slotIndex, "voluntary"))
-          ) {
+          if (slotIndex >= globalScene.currentBattle.getBattlerCount() && slotIndex < 6) {
             globalScene.phaseManager.queueDeferred(
               "SwitchSummonPhase",
               switchType,
@@ -6312,9 +6283,7 @@ export class PlayerPokemon extends Pokemon {
           }
           globalScene.ui.setMode(UiMode.MESSAGE).then(resolve);
         },
-        isCoop()
-          ? coopSwitchFilter(this.getFieldIndex(), "voluntary", PartyUiHandler.FilterNonFainted)
-          : PartyUiHandler.FilterNonFainted,
+        PartyUiHandler.FilterNonFainted,
       );
     });
   }
