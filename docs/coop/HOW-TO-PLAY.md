@@ -197,8 +197,10 @@ since your last backup (and at most once a week), the title screen offers to mak
 | "You and your partner run different versions" | One of you has an older page: reload with **Ctrl+F5**. |
 | "Your games keep getting different results" | The two games disagreed three times in one wave and the run stopped. Press **Save report** (both of you), send the two files to whoever runs the game, then **Back to the title screen**: **Continue** brings you back to the start of that wave. |
 
-The **Report a problem** button (top left of the page) saves a log of your co-op session, and sends it to the server if the
-server collects logs. It contains your display names and what you chose in the run, no account data or passwords.
+The **Report a problem** button (top left of the page) opens the **bug page** in a new tab, where you write what happened
+and can see other players' reports and reply to them. You choose whether your game log goes with the report: only the
+developer can read it. It contains your display names and what you chose in the run, no account data or passwords. In the
+Windows pack, the button saves the log as a file instead, and sends it to the server if the server collects logs.
 
 ## Controls
 

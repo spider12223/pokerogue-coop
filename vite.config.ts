@@ -25,6 +25,8 @@ export const sharedConfig: UserConfigFnPromise = async ({ mode }) => {
       minify: "oxc",
       manifest: true,
       rolldownOptions: {
+        // The game, and the co-op bug board's own small page (D56)
+        input: { index: "index.html", bugs: "bugs/index.html" },
         // TODO: Review if we even need this anymore in v8.0
         onwarn(warning, defaultHandler) {
           // Suppress "Module level directives cause errors when bundled" warnings

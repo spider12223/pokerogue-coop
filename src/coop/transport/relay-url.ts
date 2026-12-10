@@ -35,6 +35,11 @@ export function onlineUrlFor(relayUrl: string): string {
   return `${httpBaseOf(relayUrl)}/online`;
 }
 
+/** The bug board's address (D56) beside the relay `relayUrl` */
+export function bugsUrlFor(relayUrl: string): string {
+  return `${httpBaseOf(relayUrl)}/bugs`;
+}
+
 /** The relay's URL over `https` for `wss` (and `http` for `ws`), without a slash at the end */
 function httpBaseOf(relayUrl: string): string {
   return relayUrl.replace(/^ws(s?):/i, "http$1:").replace(/\/+$/, "");

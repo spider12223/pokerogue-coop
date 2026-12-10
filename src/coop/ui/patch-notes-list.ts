@@ -24,6 +24,12 @@ export interface PatchNote {
 
 export const PATCH_NOTES: readonly PatchNote[] = [
   {
+    date: "2026-12-10",
+    new: [
+      "Bug reports have their own page: Report a problem opens it in a new tab. Write what happened, choose whether your game log goes with it (only the developer can read logs), and see other players' reports and reply to them. One report every 6 hours; add to yours with replies.",
+    ],
+  },
+  {
     date: "2026-12-09",
     fixed: [
       "In a co-op Challenge or Hardcore run, a Pokémon that evolves into something the challenge forbids now leaves the field even when its player has nothing else allowed: the partner sends one in, as after a faint.",

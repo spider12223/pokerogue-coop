@@ -13,6 +13,7 @@ import {
   type RelayErrorReason,
   type Seat,
 } from "../../coop-server/src/relay-protocol.ts";
+import type { Bugs } from "./bugs.ts";
 import type { Matchmaker } from "./matchmaker.ts";
 import type { Online } from "./online.ts";
 import type { Room } from "./room.ts";
@@ -24,6 +25,10 @@ export interface Env {
   MATCH: DurableObjectNamespace<Matchmaker>;
   /** The players-online count (D46): one object, `idFromName("count")` */
   ONLINE: DurableObjectNamespace<Online>;
+  /** The bug board (D56): one object, `idFromName("board")` */
+  BUGS: DurableObjectNamespace<Bugs>;
+  /** The developer's key for the bug board's logs and deletes (a secret, `wrangler secret put BUGS_KEY`); unset: none */
+  BUGS_KEY?: string;
   /** The room counter (D43); none: nothing is counted */
   STATS?: AnalyticsEngineDataset;
   /** Comma list of the origins whose pages may open the relay (`*`: all). Empty: only pages of the relay's own address */
@@ -60,6 +65,8 @@ export function envNumber(value: string | undefined, fallback: number): number {
 export const ACTION_HEADER = "x-coop-action";
 /** The header the Worker uses to tell the matchmaking queue the player's address (an IPv6 one as its /64) */
 export const ADDRESS_HEADER = "x-coop-address";
+/** The header the Worker uses to tell the bug board whether the page's origin may post (`1`) */
+export const ORIGIN_OK_HEADER = "x-coop-origin-ok";
 /** The header the Worker uses to tell a room its code */
 export const CODE_HEADER = "x-coop-code";
 

@@ -47,7 +47,7 @@ and when. [ARCHITECTURE.md](ARCHITECTURE.md) explains how the code implements it
 | Between waves | D9 rewards, D10 prompts, D11 trade, D28 party edits, D29 Mystery Encounters, D30 eggs and vouchers |
 | Feel | D16 cosmetic channel, D17 AFK and take over, D27 pacing |
 | Saving and reconnecting | D19 saving, D20 disconnect and rejoin, D21 resume later |
-| Deploy and operations | D22 deploy shape, D23 relay hardening, D25 source link, D26 diagnostics log, D43 room counter, D46 players online |
+| Deploy and operations | D22 deploy shape, D23 relay hardening, D25 source link, D26 diagnostics log, D43 room counter, D46 players online, D56 bug board |
 | Scope and process | D12 what is off, D14 tests, D15 reference fork (prior art) |
 
 ## Glossary
@@ -1641,6 +1641,41 @@ Implementation:
   decision of the host (key `(wave, 0, CASH_OUT)`; take-over asks, D17). A cash out ends the run as a game over that is not
   a wipe (`GameOverPhase(false, wave)`), with each client giving its own player the vouchers. `COOP_PROTOCOL_VERSION`
   14; the relay does not read payloads, so it needs no deploy.
+
+## D56. The bug board
+
+Sam, 2026-12-10: "when you press the report button, I want them to take to another different page", where players say
+whether their logs go with the report, write what happened, and reply to each other's reports; Sam reads the logs; safe for
+players, small enough for the server, in the game's look.
+
+- **Where:** the site's page `bugs/` (`bugs/index.html`, `src/coop/bugs/bugs-page.ts`), in the game's font, window frames,
+  colours and cursor. "Report a problem" (the button and the co-op menu's entry) opens it in a new tab, the game left as it
+  was, after writing a snapshot of the game into the co-op log and saving the log to the browser's storage at once. Only a
+  site built with a public relay (`VITE_COOP_RELAY_URL`) has the board; elsewhere (the Windows pack, Docker) the button
+  saves and sends the log file as before (D26).
+- **The report:** a name (empty: Anonymous; the co-op name is filled in), a title, what happened, and a box "Attach my game
+  log" (ticked when there is one). The log is the one the game keeps in this browser (at most 600 000 characters); the page
+  says who can read it and what is in it.
+- **Public:** the reports, newest first, 30 at a time, and the replies under each. Logs never are.
+- **The developer:** a key (the Worker secret `BUGS_KEY`, at least 24 characters) opens, on that tab only, each report's
+  log (lines by level, and the file), deleting a report or a reply, banning, and a DEV badge on what they post, in the
+  game's teal frame. A name that looks like theirs ("Sam", "Admin", "spider12223", ...) is refused to everyone else.
+- **Safety:**
+  - Everything is put on the page as text, never markup, and the page's content policy runs only its own script.
+  - Names, titles and texts are cleaned: no invisible, control or reversing characters, at most two accent marks on a
+    letter, lengths capped (20, 80, 2000, a reply 1000). They go through the chat's filter (D38): swear words are starred,
+    links, emails and phone numbers are replaced. The developer's own posts are not filtered.
+  - Posting is only from the site's pages (the relay's `ALLOWED_ORIGINS`).
+  - Rate limits: an address may send one report every 6 hours (Sam, 2026-12-10: against spammers; the form says so, and a
+    reply under one's own report is the way to add to it), and 12 replies per 10 minutes and 60 a day. The board takes at
+    most 60 posts per 10 minutes from everyone together. A wrong key costs a try, 10 per 10 minutes.
+  - **Ban:** the developer's "Ban poster" (a report) and "Ban" (a reply) delete everything whoever wrote it posted, and
+    their address posts nothing more.
+  - An address is kept only as a salted hash: for the limits (forgotten after a day), with each post, and in the bans.
+    None of it is ever shown.
+  - Logs are kept 60 days, and only the newest 500.
+- **Server:** one Durable Object (`Bugs`, SQLite, migration `v4`) behind the Worker's `/coop/bugs`
+  (`coop-worker/src/bug-board.ts`). Every request is one Worker request and one object request.
 
 ## See also
 

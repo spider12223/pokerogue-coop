@@ -99,6 +99,11 @@ const ALLOWED: Record<string, { counts: Record<string, number>; why: Why; note?:
     why: "run-seed",
     note: "the host draws a Hardcore run's buffs at its Start, as it draws the run's seed; the others get them in START (D55)",
   },
+  "src/coop/bugs/bugs-page.ts": {
+    counts: { "Date.now": 1, "new Date": 2 },
+    why: "ui",
+    note: "the bug page (its own page, not the game): how long ago a post was, and when a log was sent (D56)",
+  },
   "src/coop/ui/title-news.ts": {
     counts: { "Date.now": 1 },
     why: "ui",

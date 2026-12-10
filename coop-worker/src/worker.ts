@@ -16,11 +16,13 @@ import {
   envNumber,
   isRoomCode,
   newRoomCode,
+  ORIGIN_OK_HEADER,
   rejectSocket,
   TokenBucket,
 } from "./shared.ts";
 
 // biome-ignore lint/performance/noBarrelFile: Wrangler finds a Durable Object class among the main module's exports
+export { Bugs } from "./bugs.ts";
 export { Matchmaker } from "./matchmaker.ts";
 export { Online } from "./online.ts";
 export { Room } from "./room.ts";
@@ -28,7 +30,8 @@ export { Room } from "./room.ts";
 /**
  * The co-op relay as a Cloudflare Worker, for a game served from somewhere else (GitHub Pages): the same protocol as
  * `coop-server` at `/coop` (`coop-server/README.md`), one Durable Object per room code. The game's files are not served
- * here, and the players' logs (`/coop/log`) are not collected: the games keep theirs.
+ * here, and the players' logs (`/coop/log`) are not collected: the games keep theirs, and a player who reports a bug on the
+ * bug board (`/coop/bugs`, D56) may attach theirs there.
  */
 
 /** How many codes are tried before creating a room gives up (one in a billion is taken; this never runs out) */
@@ -140,6 +143,13 @@ export default {
         status: 404,
         headers: originAllowed(origin, url.host, env) && origin ? { "access-control-allow-origin": origin } : {},
       });
+    }
+    if (path === `${RELAY_PATH}/bugs` || path.startsWith(`${RELAY_PATH}/bugs/`)) {
+      // The bug board (D56): one object; it is told the address (for its limits) and whether this page may post
+      const headers = new Headers(request.headers);
+      headers.set(ADDRESS_HEADER, normalizeIp(request.headers.get("cf-connecting-ip") ?? "unknown"));
+      headers.set(ORIGIN_OK_HEADER, originAllowed(origin, url.host, env) ? "1" : "0");
+      return await env.BUGS.get(env.BUGS.idFromName("board")).fetch(new Request(request, { headers }));
     }
     if (path === `${RELAY_PATH}/online`) {
       return await playersOnline(request, env, origin, url.host);

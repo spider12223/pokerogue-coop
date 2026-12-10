@@ -96,7 +96,9 @@ const REPEAT_MS = 1000;
 const REPEAT_LOOKBACK = 8;
 /** `localStorage` is written at most once in this time, an error's write too (it goes at once otherwise) */
 const PERSIST_MIN_GAP_MS = 1000;
-const STORAGE_KEY = "coopLog";
+/** Where the log is kept (the bug page reads it there, D56) */
+export const COOP_LOG_KEY = "coopLog";
+const STORAGE_KEY = COOP_LOG_KEY;
 
 interface Persisted {
   next: number;
@@ -440,6 +442,11 @@ export class CoopLog {
     }
     await this.send();
     return this.url !== null && !this.refused && this.sentUpTo >= upTo && this.dropped === dropped;
+  }
+
+  /** Keep the log in storage now, not in a moment (the bug page reads it there, D56) */
+  saveNow(): void {
+    this.persist();
   }
 
   /** The page is being left: what is pending goes in one last request that outlives the page */

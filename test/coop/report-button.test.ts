@@ -5,7 +5,7 @@
  */
 
 import { CoopLog, type CoopLogEnvironment, setCoopLog } from "#coop/diagnostics/coop-log";
-import { reportProblem, SEND_TIMEOUT_MS } from "#coop/diagnostics/report-button";
+import { askAndReport, bugPageUrl, reportProblem, SEND_TIMEOUT_MS } from "#coop/diagnostics/report-button";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 // The snapshot reads the game; this test has none
@@ -78,5 +78,31 @@ describe("Report a problem (D26): what the player is told", () => {
     const log = new CoopLog(browser(() => Promise.resolve(204)));
     setCoopLog(log);
     expect(await reportProblem("no server", false)).toBe("saved");
+  });
+});
+
+describe("Report a problem where the site has a bug board (D56)", () => {
+  afterEach(() => {
+    setCoopLog(null);
+    vi.unstubAllGlobals();
+  });
+
+  it("opens the bug page in a new tab, with the log kept, a snapshot in it, where the page reads it", async () => {
+    const store = new Map<string, string>();
+    // (the log's own timers never go off: only the report's own save puts it in storage)
+    setCoopLog(new CoopLog(browser(() => Promise.resolve(204), store)));
+    const open = vi.fn();
+    vi.stubGlobal("window", { open });
+
+    expect(await askAndReport("./bugs/#/new")).toBe("opened");
+    expect(open).toHaveBeenCalledWith("./bugs/#/new", "_blank", "noopener");
+    const kept = JSON.parse(store.get("coopLog") ?? "{}");
+    expect(kept.entries.at(-1)).toMatchObject({ kind: "report", data: { phase: "CommandPhase", wave: 7 } });
+  });
+
+  it("has a bug page only in a build with a public relay (not the Windows pack)", () => {
+    expect(bugPageUrl("wss://pokerogue-coop-relay.example/coop")).toBe("./bugs/#/new");
+    expect(bugPageUrl("")).toBeNull();
+    expect(bugPageUrl(undefined)).toBeNull();
   });
 });

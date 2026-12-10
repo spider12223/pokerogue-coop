@@ -1,0 +1,414 @@
+/*
+ * SPDX-FileCopyrightText: 2026 pokerogue-coop contributors
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/* The bug board's page (D56) in the game's own look: its pixel font, window frames, colours and cursor. The game's files
+   are beside the page (`../fonts`, `../images`), in the dev server and on the site. */
+
+@font-face {
+  font-family: "emerald";
+  src: url("../fonts/pokemon-emerald-pro.ttf") format("truetype");
+}
+
+:root {
+  color-scheme: dark;
+  --text: #f8f8f8;
+  --shadow: #6b5a73;
+  --quiet: #c8c0d0;
+  --gold: #e8e8a8;
+  --gold-shadow: #a0a060;
+  --blue: #40c8f8;
+  --blue-shadow: #006090;
+  --pink: #f89890;
+  --pink-shadow: #984038;
+  --field: #251f2b;
+  --line: #5a4d66;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* (the options below set their own display, which would show them anyway) */
+[hidden] {
+  display: none !important;
+}
+
+html {
+  background: #484050;
+}
+
+body {
+  margin: 0;
+  font:
+    24px / 1.2 emerald,
+    monospace;
+  color: var(--text);
+  text-shadow: 2px 2px 0 var(--shadow);
+  -webkit-font-smoothing: none;
+}
+
+#board {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 16px 12px 40px;
+  outline: none;
+}
+
+/* A game window: window_1.png's 8-pixel frame at 3x */
+.window {
+  margin: 0 0 14px;
+  padding: 2px 8px;
+  border: 24px solid transparent;
+  border-image: url("../images/ui/windows/window_1.png") 8 fill / 24px stretch;
+  image-rendering: pixelated;
+}
+
+h1,
+h2 {
+  margin: 0 0 10px;
+  font-weight: normal;
+  color: var(--gold);
+  text-shadow: 2px 2px 0 var(--gold-shadow);
+}
+
+h1 {
+  font-size: 1.4em;
+}
+
+h2 {
+  font-size: 1.15em;
+}
+
+p {
+  margin: 0 0 10px;
+}
+
+a {
+  color: var(--blue);
+  text-shadow: 2px 2px 0 var(--blue-shadow);
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--gold);
+  text-shadow: 2px 2px 0 var(--gold-shadow);
+  text-decoration: none;
+  font-size: 1.2em;
+}
+
+.brand img {
+  height: auto;
+  image-rendering: pixelated;
+}
+
+nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* An option of a game menu: the game's cursor points at the one under the mouse or the keyboard */
+.option {
+  position: relative;
+  display: inline-block;
+  padding: 4px 10px 4px 26px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-shadow: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.option::before {
+  content: "";
+  position: absolute;
+  left: 6px;
+  top: 50%;
+  width: 12px;
+  height: 20px;
+  transform: translateY(-50%);
+  background: url("../images/ui/cursor.png") center / contain no-repeat;
+  image-rendering: pixelated;
+  visibility: hidden;
+}
+
+.option:hover::before,
+.option:focus-visible::before {
+  visibility: visible;
+}
+
+.option:focus-visible,
+.link:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.option:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+
+.option.primary {
+  border: 16px solid transparent;
+  border-image: url("../images/ui/windows/window_2_xthin.png") 8 fill / 16px stretch;
+  image-rendering: pixelated;
+  padding: 0 4px 0 22px;
+}
+
+.option.primary::before {
+  left: 2px;
+}
+
+.option.danger,
+.link.danger {
+  color: var(--pink);
+  text-shadow: 2px 2px 0 var(--pink-shadow);
+}
+
+.option.back {
+  margin: 0 0 8px;
+}
+
+.link {
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+  margin-left: 10px;
+  text-decoration: underline;
+}
+
+.intro {
+  text-align: center;
+}
+
+.intro p {
+  color: var(--quiet);
+}
+
+.quiet {
+  color: var(--quiet);
+}
+
+.error {
+  color: var(--pink);
+  text-shadow: 2px 2px 0 var(--pink-shadow);
+}
+
+.reports {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.report {
+  display: grid;
+  gap: 2px;
+  padding: 8px 6px 10px;
+  border-bottom: 2px dashed var(--line);
+  color: var(--text);
+  text-shadow: 2px 2px 0 var(--shadow);
+  text-decoration: none;
+}
+
+.reports li:last-child .report {
+  border-bottom: 0;
+}
+
+.report:hover,
+.report:focus-visible {
+  background: #433848;
+}
+
+.report .title {
+  font-size: 1.1em;
+}
+
+.excerpt {
+  overflow: hidden;
+  color: var(--quiet);
+  font-size: 0.85em;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.meta {
+  color: var(--quiet);
+  font-size: 0.8em;
+}
+
+.badge {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 0 4px;
+  border: 2px solid currentColor;
+  color: var(--blue);
+  text-shadow: 2px 2px 0 var(--blue-shadow);
+  font-size: 0.8em;
+  line-height: 1.1;
+}
+
+.has-log {
+  color: var(--gold);
+  text-shadow: 2px 2px 0 var(--gold-shadow);
+}
+
+.text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.replies-title {
+  margin: 18px 4px 8px;
+}
+
+.replies {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The developer's reply stands out in the game's teal frame */
+.reply.dev {
+  border-image-source: url("../images/ui/windows/window_2.png");
+}
+
+.form .field {
+  display: grid;
+  gap: 4px;
+  margin: 0 0 12px;
+}
+
+.field small,
+.check small {
+  display: block;
+  color: var(--quiet);
+  font-size: 0.75em;
+}
+
+input,
+textarea {
+  width: 100%;
+  padding: 6px 8px;
+  border: 2px solid var(--shadow);
+  background: var(--field);
+  color: var(--text);
+  font: inherit;
+  text-shadow: none;
+}
+
+input:focus,
+textarea:focus {
+  border-color: var(--gold);
+  outline: none;
+}
+
+textarea {
+  resize: vertical;
+}
+
+.check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0 0 12px;
+}
+
+.check input {
+  width: 22px;
+  height: 22px;
+  margin: 2px 0 0;
+  flex: none;
+  accent-color: var(--gold);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 4px;
+}
+
+footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 6px;
+  color: var(--quiet);
+  font-size: 0.75em;
+}
+
+/* The developer's view of a log: plain monospace, the problems in colour */
+.log-view .about,
+.log {
+  font:
+    13px / 1.45 ui-monospace,
+    Consolas,
+    monospace;
+  text-shadow: none;
+}
+
+.log-view .about {
+  margin: 8px 0;
+  padding: 8px;
+  background: var(--field);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--quiet);
+}
+
+.log {
+  max-height: 60vh;
+  margin: 0;
+  padding: 8px 8px 8px 40px;
+  overflow: auto;
+  background: #1d1822;
+}
+
+.log li {
+  overflow-wrap: anywhere;
+}
+
+.log code {
+  color: #a098a8;
+}
+
+.log .level-warn {
+  color: var(--gold);
+}
+
+.log .level-error {
+  color: var(--pink);
+}
+
+@media (max-width: 600px) {
+  body {
+    font-size: 20px;
+  }
+
+  .window {
+    border-width: 16px;
+    border-image-width: 16px;
+  }
+
+  .brand img {
+    width: 90px;
+  }
+}

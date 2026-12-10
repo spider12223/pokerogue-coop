@@ -213,7 +213,8 @@ function starWords(text: string): string {
       if (found === "" || (found.match(/[a-z]/g)?.length ?? 0) < 2) {
         continue;
       }
-      spans.push([view.from[start], view.to[start + found.length - 1]]);
+      // (the maps cover every index of the view; the fallbacks are for the relay's stricter check, D56)
+      spans.push([view.from[start] ?? 0, view.to[start + found.length - 1] ?? text.length]);
     }
   }
   if (spans.length === 0) {

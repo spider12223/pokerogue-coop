@@ -21,6 +21,11 @@ class_name = "Matchmaker"
 name = "ONLINE"
 class_name = "Online"
 
+# The bug board (D56): reports and replies, and the logs only the developer reads (secret BUGS_KEY)
+[[durable_objects.bindings]]
+name = "BUGS"
+class_name = "Bugs"
+
 # The room counter (D43): rooms opened and filled, by size, nothing else. Remove it and the relay counts nothing
 [[analytics_engine_datasets]]
 binding = "STATS"
@@ -38,6 +43,10 @@ new_sqlite_classes = ["Matchmaker"]
 [[migrations]]
 tag = "v3"
 new_sqlite_classes = ["Online"]
+
+[[migrations]]
+tag = "v4"
+new_sqlite_classes = ["Bugs"]
 
 [vars]
 # The address of the game's pages, as the browser sends it in `Origin` (no path, no trailing slash).

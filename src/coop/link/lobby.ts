@@ -289,12 +289,14 @@ function reportFromTitle(callbacks: CoopTitleCallbacks): void {
     const { ui } = globalScene;
     ui.setMode(UiMode.MESSAGE);
     ui.showText(
-      result === "sent"
-        ? coopText("reportSentTitle", "Thank you: the report was sent, and saved to your downloads.")
-        : coopText(
-            "reportSavedTitle",
-            "The report was saved to your downloads. Please send the file to whoever looks after the game.",
-          ),
+      result === "opened"
+        ? coopText("reportOpenedTitle", "The bug page opened in a new tab: write your report there.")
+        : result === "sent"
+          ? coopText("reportSentTitle", "Thank you: the report was sent, and saved to your downloads.")
+          : coopText(
+              "reportSavedTitle",
+              "The report was saved to your downloads. Please send the file to whoever looks after the game.",
+            ),
       null,
       () => callbacks.onCancel(),
       null,

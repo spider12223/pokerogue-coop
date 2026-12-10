@@ -92,6 +92,17 @@ in a lobby or searching for a partner, answered at `GET /coop/online` (`{"player
 (the Windows pack, Docker) does not ask, and its title screen keeps "? Players Online". `coop-server` answers the same
 request with its own players, for the dev server.
 
+The Worker keeps the bug board too (D56): players' reports and replies at `/coop/bugs`, read on the site's page `bugs/`.
+It is one more Durable Object (`Bugs`, migration `v4`). Its logs open only with a key of your own, a secret of the Worker
+(at least 24 characters; keep it somewhere safe):
+
+```bash
+pnpm exec wrangler secret put BUGS_KEY
+```
+
+Then on the bug page, **Developer** at the bottom takes the key, for that tab only. Without the secret the board works,
+and nobody can read logs or delete posts.
+
 `pnpm exec wrangler dev` runs the Worker on this machine (with `--var ALLOWED_ORIGINS:*` for a local page);
 `wrangler tail` shows the deployed one's requests live.
 
