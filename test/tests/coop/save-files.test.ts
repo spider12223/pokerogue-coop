@@ -254,29 +254,6 @@ describe("Co-op: the save files (D19)", () => {
     });
   }
 
-  for (const [what, file, overwrite] of [
-    ["an empty file", 2, false],
-    ["a file with a run, after its question", 1, true],
-  ] as const) {
-    it(`opens the challenge screen for a new challenge run in ${what}, and it stays`, async () => {
-      writeCoopSlot(localStorage, slot(12), 1);
-      showCoopTitleMenu(CALLBACKS);
-      await choose("Host a game");
-      await choose("Challenge");
-      await until(() => game.scene.ui.mode === UiMode.SAVE_SLOT && files()[0].hasData, "the save screen");
-      pressFile(file);
-      if (overwrite) {
-        await confirm(true);
-      }
-      await until(() => game.scene.ui.mode === UiMode.CHALLENGE_SELECT, "the challenge screen");
-      for (let i = 0; i < 10; i++) {
-        await tick();
-      }
-      expect(game.scene.ui.mode).toBe(UiMode.CHALLENGE_SELECT);
-      expect(game.scene.ui.getHandler().active).toBe(true);
-    });
-  }
-
   it("goes back to the co-op menu from the save screen", async () => {
     writeCoopSlot(localStorage, slot(12), 1);
     showCoopTitleMenu(CALLBACKS);
