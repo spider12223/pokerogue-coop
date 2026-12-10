@@ -181,6 +181,8 @@ describe("Co-op: the save files (D19)", () => {
     );
     await until(() => game.scene.ui.mode === UiMode.SAVE_SLOT && files()[0].hasData, "the save screen");
     pressFile(2);
+    // (handed on once the save screen has closed, not in the same moment)
+    await until(() => picked.length > 0, "the file handed on");
     expect(picked).toEqual([2]);
     // the screen goes back to the message window (what a new game shows next)
     await until(() => game.scene.ui.mode === UiMode.MESSAGE, "the message window");
@@ -198,10 +200,82 @@ describe("Co-op: the save files (D19)", () => {
     pressFile(1);
     await confirm(true);
     expect(texts).toContain("Replace this file's run with the new game?");
+    await until(() => picked.length > 0, "the file handed on");
     expect(picked).toEqual([1]);
     expect(readCoopSlot(localStorage, 1)?.wave).toBe(12);
     await until(() => game.scene.ui.mode === UiMode.MESSAGE, "the message window");
   });
+
+  // Bug board report #1: closing the save screen and going to the message window are fades; a new game that went on
+  // before they ended had its next screen (the challenge screen, the join code's menu) swept away by them
+  for (const [what, file, overwrite] of [
+    ["an empty file", 2, false],
+    ["a file with a run, after its question", 1, true],
+  ] as const) {
+    it(`hands a new game ${what} only once the save screen has closed`, async () => {
+      writeCoopSlot(localStorage, slot(12), 1);
+      const picked: number[] = [];
+      pickCoopFile(
+        "new",
+        chosen => picked.push(chosen),
+        () => undefined,
+      );
+      await until(() => game.scene.ui.mode === UiMode.SAVE_SLOT && files()[0].hasData, "the save screen");
+      const { ui } = game.scene;
+      // the two fades, held open until the test lets them end
+      let closed = (): void => undefined;
+      let shown = (): void => undefined;
+      const revert = ui.revertMode.bind(ui);
+      vi.spyOn(ui, "revertMode").mockImplementation(() =>
+        ui.mode === UiMode.SAVE_SLOT
+          ? new Promise<boolean>(resolve => {
+              closed = () => resolve(true);
+            })
+          : revert(),
+      );
+      vi.spyOn(ui, "setMode").mockImplementation(
+        () =>
+          new Promise<void>(resolve => {
+            shown = resolve;
+          }),
+      );
+      pressFile(file);
+      if (overwrite) {
+        await confirm(true);
+      }
+      await tick();
+      expect(picked, "before the save screen has closed").toEqual([]);
+      closed();
+      await tick();
+      expect(picked, "before the message window").toEqual([]);
+      shown();
+      await until(() => picked.length > 0, "the file handed on");
+      expect(picked).toEqual([file]);
+    });
+  }
+
+  for (const [what, file, overwrite] of [
+    ["an empty file", 2, false],
+    ["a file with a run, after its question", 1, true],
+  ] as const) {
+    it(`opens the challenge screen for a new challenge run in ${what}, and it stays`, async () => {
+      writeCoopSlot(localStorage, slot(12), 1);
+      showCoopTitleMenu(CALLBACKS);
+      await choose("Host a game");
+      await choose("Challenge");
+      await until(() => game.scene.ui.mode === UiMode.SAVE_SLOT && files()[0].hasData, "the save screen");
+      pressFile(file);
+      if (overwrite) {
+        await confirm(true);
+      }
+      await until(() => game.scene.ui.mode === UiMode.CHALLENGE_SELECT, "the challenge screen");
+      for (let i = 0; i < 10; i++) {
+        await tick();
+      }
+      expect(game.scene.ui.mode).toBe(UiMode.CHALLENGE_SELECT);
+      expect(game.scene.ui.getHandler().active).toBe(true);
+    });
+  }
 
   it("goes back to the co-op menu from the save screen", async () => {
     writeCoopSlot(localStorage, slot(12), 1);

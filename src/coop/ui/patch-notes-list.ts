@@ -28,6 +28,9 @@ export const PATCH_NOTES: readonly PatchNote[] = [
     new: [
       "Bug reports have their own page: Report a problem opens it in a new tab. Write what happened, choose whether your game log goes with it (only the developer can read logs), and see other players' reports and reply to them. One report every 6 hours; add to yours with replies.",
     ],
+    fixed: [
+      "Hosting after picking a save file no longer gets stuck: a Challenge run opens its challenge screen, and a Classic or Endless run shows the join code with Copy code (reported on the bug board).",
+    ],
   },
   {
     date: "2026-12-09",

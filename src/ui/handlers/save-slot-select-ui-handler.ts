@@ -334,10 +334,18 @@ export class SaveSlotSelectUiHandler extends MessageUiHandler {
             case SaveSlotUiMode.SAVE: {
               const saveAndCallback = () => {
                 const originalCallback = this.saveSlotSelectCallback;
+                const coop = this.coopFiles !== null;
                 this.saveSlotSelectCallback = null;
-                ui.revertMode();
+                const closed = ui.revertMode();
                 ui.showText("", 0);
-                ui.setMode(UiMode.MESSAGE);
+                const shown = ui.setMode(UiMode.MESSAGE);
+                if (coop) {
+                  // Co-op (D19): the new game goes on once the save screen is gone. Closing it and going to the message
+                  // window are fades still under way here, and a screen the new game opened meanwhile (the challenge
+                  // screen, the join code's menu) was swept away when they ended (bug board report #1)
+                  void Promise.all([closed, shown]).then(() => originalCallback?.(cursor));
+                  return;
+                }
                 originalCallback?.(cursor);
               };
               if (!this.sessionSlots[cursor].hasData) {
