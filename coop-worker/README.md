@@ -15,7 +15,7 @@ keeps the seats, tokens and holds, and sleeps between messages (WebSocket hibern
 | `src/worker.ts` | the entry: `/healthz`, `/coop/online`, `/coop/bugs`, origin check, rough per-address limits, routes `/coop` to the room of the code |
 | `src/room.ts` | the room (`Room`, a Durable Object): create, join, rejoin, forward, holds and the idle close (alarms) |
 | `src/online.ts`, `src/online-book.ts` | the title screen's players-online count (`Online`, one Durable Object, D46): what each room and the queue say, the total |
-| `src/bugs.ts`, `src/bug-board.ts` | the bug board (`Bugs`, one Durable Object with SQLite, D56): reports, replies, the logs only the key (`BUGS_KEY`) reads, the limits |
+| `src/bug-board.ts`, `migrations/` | the bug board (D56): its public side (reports, replies, the limits) over the D1 database `pokerogue-coop-bugs`; logs and moderation are only for the database owner's login |
 | `src/shared.ts` | codes, tokens, the control-frame filter, the token bucket, the settings |
 | `scripts/smoke.ts` | walks through the protocol against any relay: `node scripts/smoke.ts wss://<relay>/coop` |
 | `wrangler.toml` | the Worker, its Durable Object, and the settings (`ALLOWED_ORIGINS` first of all) |

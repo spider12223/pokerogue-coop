@@ -1657,25 +1657,29 @@ players, small enough for the server, in the game's look.
   log" (ticked when there is one). The log is the one the game keeps in this browser (at most 600 000 characters); the page
   says who can read it and what is in it.
 - **Public:** the reports, newest first, 30 at a time, and the replies under each. Logs never are.
-- **The developer:** a key (the Worker secret `BUGS_KEY`, at least 24 characters) opens, on that tab only, each report's
-  log (lines by level, and the file), deleting a report or a reply, banning, and a DEV badge on what they post, in the
-  game's teal frame. A name that looks like theirs ("Sam", "Admin", "spider12223", ...) is refused to everyone else.
+- **The developer:** nothing of theirs is on the web (Sam, 2026-12-10: "I don't want any developer tabs because that's
+  easily accessible by cyber attackers"). The board lives in a D1 database that only the owner's Cloudflare login reads in
+  full; the Worker's side of it can only list, show and post. Logs, delete, ban and the DEV-badge replies are done on the
+  owner's PC through that login (the kit's `tools/bug_board.py`, or `wrangler d1 execute pokerogue-coop-bugs --remote`).
+  Their posts show a DEV badge in the game's teal frame; a name that looks like theirs ("Sam", "Admin", "spider12223", ...)
+  is refused to everyone else.
 - **Safety:**
   - Everything is put on the page as text, never markup, and the page's content policy runs only its own script.
   - Names, titles and texts are cleaned: no invisible, control or reversing characters, at most two accent marks on a
     letter, lengths capped (20, 80, 2000, a reply 1000). They go through the chat's filter (D38): swear words are starred,
-    links, emails and phone numbers are replaced. The developer's own posts are not filtered.
+    links, emails and phone numbers are replaced.
   - Posting is only from the site's pages (the relay's `ALLOWED_ORIGINS`).
   - Rate limits: an address may send one report every 6 hours (Sam, 2026-12-10: against spammers; the form says so, and a
     reply under one's own report is the way to add to it), and 12 replies per 10 minutes and 60 a day. The board takes at
-    most 60 posts per 10 minutes from everyone together. A wrong key costs a try, 10 per 10 minutes.
-  - **Ban:** the developer's "Ban poster" (a report) and "Ban" (a reply) delete everything whoever wrote it posted, and
-    their address posts nothing more.
+    most 60 posts per 10 minutes from everyone together.
+  - **Ban:** the owner bans whoever wrote a report or a reply: everything they posted goes, and their address posts
+    nothing more.
   - An address is kept only as a salted hash: for the limits (forgotten after a day), with each post, and in the bans.
     None of it is ever shown.
   - Logs are kept 60 days, and only the newest 500.
-- **Server:** one Durable Object (`Bugs`, SQLite, migration `v4`) behind the Worker's `/coop/bugs`
-  (`coop-worker/src/bug-board.ts`). Every request is one Worker request and one object request.
+- **Server:** the D1 database `pokerogue-coop-bugs` (schema `coop-worker/migrations/0001_bug_board.sql`) behind the
+  Worker's `/coop/bugs` (`coop-worker/src/bug-board.ts`). It first shipped as a Durable Object with a key-protected
+  developer side (`Bugs`, migration `v4`); that went the same day (`v5` deletes it, its one report copied over).
 
 ## See also
 

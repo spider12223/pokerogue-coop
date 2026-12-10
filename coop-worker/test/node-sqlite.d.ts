@@ -4,10 +4,23 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-// The part of Node's SQLite the bug board's tests use as the Durable Object's (this package's types are the Workers' only)
+// The parts of Node used by the bug board's tests (Node's SQLite as the D1 database); this package's types are the Workers'
 declare module "node:sqlite" {
   export class DatabaseSync {
     constructor(path: string);
-    prepare(query: string): { all(...params: unknown[]): unknown[] };
+    exec(sql: string): void;
+    prepare(query: string): {
+      all(...params: unknown[]): unknown[];
+      get(...params: unknown[]): unknown;
+      run(...params: unknown[]): unknown;
+    };
   }
+}
+
+interface ImportMeta {
+  readonly url: string;
+}
+
+declare module "node:fs" {
+  export function readFileSync(path: URL, encoding: "utf8"): string;
 }

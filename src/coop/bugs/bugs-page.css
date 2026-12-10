@@ -114,12 +114,6 @@ a {
   image-rendering: pixelated;
 }
 
-nav {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
 /* An option of a game menu: the game's cursor points at the one under the mouse or the keyboard */
 .option {
   position: relative;
@@ -153,7 +147,6 @@ nav {
 }
 
 .option:focus-visible,
-.link:focus-visible,
 a:focus-visible {
   outline: 2px solid var(--gold);
   outline-offset: 2px;
@@ -175,23 +168,8 @@ a:focus-visible {
   left: 2px;
 }
 
-.option.danger,
-.link.danger {
-  color: var(--pink);
-  text-shadow: 2px 2px 0 var(--pink-shadow);
-}
-
 .option.back {
   margin: 0 0 8px;
-}
-
-.link {
-  border: 0;
-  background: none;
-  font: inherit;
-  cursor: pointer;
-  margin-left: 10px;
-  text-decoration: underline;
 }
 
 .intro {
@@ -262,11 +240,6 @@ a:focus-visible {
   text-shadow: 2px 2px 0 var(--blue-shadow);
   font-size: 0.8em;
   line-height: 1.1;
-}
-
-.has-log {
-  color: var(--gold);
-  text-shadow: 2px 2px 0 var(--gold-shadow);
 }
 
 .text {
@@ -353,49 +326,6 @@ footer {
   padding: 0 6px;
   color: var(--quiet);
   font-size: 0.75em;
-}
-
-/* The developer's view of a log: plain monospace, the problems in colour */
-.log-view .about,
-.log {
-  font:
-    13px / 1.45 ui-monospace,
-    Consolas,
-    monospace;
-  text-shadow: none;
-}
-
-.log-view .about {
-  margin: 8px 0;
-  padding: 8px;
-  background: var(--field);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  color: var(--quiet);
-}
-
-.log {
-  max-height: 60vh;
-  margin: 0;
-  padding: 8px 8px 8px 40px;
-  overflow: auto;
-  background: #1d1822;
-}
-
-.log li {
-  overflow-wrap: anywhere;
-}
-
-.log code {
-  color: #a098a8;
-}
-
-.log .level-warn {
-  color: var(--gold);
-}
-
-.log .level-error {
-  color: var(--pink);
 }
 
 @media (max-width: 600px) {

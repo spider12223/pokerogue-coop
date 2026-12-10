@@ -6,6 +6,7 @@
 
 import { MATCH_BUILD, RELAY_PATH } from "../../coop-server/src/relay-protocol.ts";
 import { normalizeIp } from "../../coop-server/src/untrusted.ts";
+import { BugBoard, d1Sql, handleBugRequest } from "./bug-board.ts";
 import { ONLINE_MEMO_MS, ONLINE_NAME, OnlineMemo } from "./online-book.ts";
 import {
   ACTION_HEADER,
@@ -16,13 +17,11 @@ import {
   envNumber,
   isRoomCode,
   newRoomCode,
-  ORIGIN_OK_HEADER,
   rejectSocket,
   TokenBucket,
 } from "./shared.ts";
 
 // biome-ignore lint/performance/noBarrelFile: Wrangler finds a Durable Object class among the main module's exports
-export { Bugs } from "./bugs.ts";
 export { Matchmaker } from "./matchmaker.ts";
 export { Online } from "./online.ts";
 export { Room } from "./room.ts";
@@ -145,11 +144,13 @@ export default {
       });
     }
     if (path === `${RELAY_PATH}/bugs` || path.startsWith(`${RELAY_PATH}/bugs/`)) {
-      // The bug board (D56): one object; it is told the address (for its limits) and whether this page may post
-      const headers = new Headers(request.headers);
-      headers.set(ADDRESS_HEADER, normalizeIp(request.headers.get("cf-connecting-ip") ?? "unknown"));
-      headers.set(ORIGIN_OK_HEADER, originAllowed(origin, url.host, env) ? "1" : "0");
-      return await env.BUGS.get(env.BUGS.idFromName("board")).fetch(new Request(request, { headers }));
+      // The bug board (D56): its public side only; logs and moderation are the database owner's, not the web's
+      return await handleBugRequest(request, new BugBoard(d1Sql(env.BUGS_DB)), {
+        ip: normalizeIp(request.headers.get("cf-connecting-ip") ?? "unknown"),
+        origin,
+        originOk: originAllowed(origin, url.host, env),
+        now: Date.now(),
+      });
     }
     if (path === `${RELAY_PATH}/online`) {
       return await playersOnline(request, env, origin, url.host);

@@ -17,9 +17,10 @@ import { bugsUrlFor, relayUrlFor } from "#coop/transport/relay-url";
 import "./bugs-page.css";
 
 /**
- * The bug board's page (DECISIONS D56), `bugs/index.html`: the reports, a report with its replies, the form that sends
- * one (with the game's log if the player wants), and the developer's side (their key opens the logs and the deletes).
- * Everything is put on the page as text, never as markup, so nothing a player writes can run here.
+ * The bug board's page (DECISIONS D56), `bugs/index.html`: the reports, a report with its replies, and the forms that send
+ * a report (with the game's log if the player wants) and a reply. That is all of it: reading logs and moderating are done in
+ * the board's database by its owner, never here. Everything is put on the page as text, never as markup, so nothing a
+ * player writes can run here.
  * @module
  */
 
@@ -31,7 +32,6 @@ interface Summary {
   excerpt: string;
   dev: boolean;
   replies: number;
-  hasLog: boolean;
 }
 
 interface Thread {
@@ -39,14 +39,7 @@ interface Thread {
   replies: { id: number; at: number; name: string; body: string; dev: boolean }[];
 }
 
-interface LogFile {
-  entries: { at?: string; n?: number; level?: string; kind?: string; msg?: string; data?: unknown }[];
-  [key: string]: unknown;
-}
-
 const API = bugsUrlFor(relayUrlFor(import.meta.env.VITE_COOP_RELAY_URL, window.location));
-/** The developer's key, for this tab only */
-const KEY_STORE = "coopBugsKey";
 /** The player's co-op name (`display-name.ts`), to fill the name in */
 const NAME_STORE = "coopDisplayName";
 
@@ -69,21 +62,9 @@ function el<K extends keyof HTMLElementTagNameMap>(
   return node;
 }
 
-function devKey(): string | null {
-  try {
-    return sessionStorage.getItem(KEY_STORE);
-  } catch {
-    return null;
-  }
-}
-
 /** Ask the board; its error message, when it gives one, is what the error says */
 async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers);
-  const key = devKey();
-  if (key !== null) {
-    headers.set("authorization", `Bearer ${key}`);
-  }
   if (init.body !== undefined) {
     headers.set("content-type", "application/json");
   }
@@ -97,7 +78,7 @@ async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
     const answer = (await response.json().catch(() => null)) as { error?: unknown } | null;
     throw new Error(typeof answer?.error === "string" ? answer.error : `The board said no (${response.status}).`);
   }
-  return (response.status === 204 ? undefined : await response.json()) as T;
+  return (await response.json()) as T;
 }
 
 /** "5 min ago", with the full date when pointed at */
@@ -129,9 +110,8 @@ function show(...children: Child[]): void {
   window.scrollTo(0, 0);
 }
 
-/** The top of every view: the title, the way back to the game, and the developer's sign */
+/** The top of every view: the title and the way back to the game */
 function header(): HTMLElement {
-  const signedIn = devKey() !== null;
   return el(
     "header",
     { className: "window top" },
@@ -141,12 +121,15 @@ function header(): HTMLElement {
       el("img", { src: "../images/logo.png", alt: "PokéRogue", width: 150 }),
       el("span", { textContent: "Co-op Bug Reports" }),
     ),
-    el(
-      "nav",
-      {},
-      signedIn && el("span", { className: "badge", textContent: "DEV MODE" }),
-      el("a", { href: "../", className: "option", textContent: "Back to the game" }),
-    ),
+    el("a", { href: "../", className: "option", textContent: "Back to the game" }),
+  );
+}
+
+function footer(): HTMLElement {
+  return el(
+    "footer",
+    {},
+    el("span", { textContent: "Be kind. Swear words, links and contact details are hidden automatically." }),
   );
 }
 
@@ -193,7 +176,6 @@ async function showList(): Promise<void> {
                 when(report.at),
                 " · ",
                 report.replies === 1 ? "1 reply" : `${report.replies} replies`,
-                devKey() !== null && report.hasLog && el("span", { className: "has-log", textContent: " · log" }),
               ),
             ),
           ),
@@ -215,7 +197,7 @@ async function showList(): Promise<void> {
 function gameLog(): { text: string; entries: number } | null {
   try {
     const kept = localStorage.getItem(COOP_LOG_KEY);
-    const entries = kept === null ? null : (JSON.parse(kept) as Partial<LogFile>).entries;
+    const entries = kept === null ? null : (JSON.parse(kept) as { entries?: unknown }).entries;
     if (!Array.isArray(entries) || entries.length === 0) {
       return null;
     }
@@ -271,8 +253,8 @@ function showNew(): void {
         log === null ? "No game log on this browser yet." : `Attach my game log (${log.entries} entries, recommended)`,
         el("small", {
           textContent:
-            "Only the developer can read it. It holds what the game did (battles, menus, errors), your co-op name, "
-            + "room codes and your browser. No passwords, no emails.",
+            "Only the developer can read it: it never shows on this page. It holds what the game did (battles, menus, "
+            + "errors), your co-op name, room codes and your browser. No passwords, no emails.",
         }),
       ),
     ),
@@ -313,71 +295,7 @@ async function showThread(id: number): Promise<void> {
     show(header(), el("section", { className: "window" }, errorLine((error as Error).message), backLink()), footer());
     return;
   }
-  const dev = devKey() !== null;
   const { report } = thread;
-  const logView = el("div", { className: "log-view" });
-  const devTools =
-    dev
-    && el(
-      "div",
-      { className: "actions dev" },
-      report.hasLog
-        && el("button", {
-          type: "button",
-          className: "option",
-          textContent: "View log",
-          onclick: () => void openLog(id, logView),
-        }),
-      el("button", {
-        type: "button",
-        className: "option danger",
-        textContent: "Delete report",
-        onclick: () => {
-          if (window.confirm(`Delete report #${id} and its replies? This cannot be undone.`)) {
-            void api(`/${id}`, { method: "DELETE" })
-              .then(() => {
-                location.hash = "#/";
-              })
-              .catch((error: Error) => window.alert(error.message));
-          }
-        },
-      }),
-      banButton(`/${id}/ban`, "option danger", "Ban poster", () => {
-        location.hash = "#/";
-      }),
-    );
-  const replies = el(
-    "ol",
-    { className: "replies" },
-    ...thread.replies.map(reply =>
-      el(
-        "li",
-        { className: reply.dev ? "window reply dev" : "window reply" },
-        el(
-          "p",
-          { className: "meta" },
-          author(reply.name, reply.dev),
-          " · ",
-          when(reply.at),
-          dev
-            && el("button", {
-              type: "button",
-              className: "link danger",
-              textContent: "Delete",
-              onclick: () => {
-                if (window.confirm("Delete this reply?")) {
-                  void api(`/${id}/replies/${reply.id}`, { method: "DELETE" })
-                    .then(() => showThread(id))
-                    .catch((error: Error) => window.alert(error.message));
-                }
-              },
-            }),
-          dev && banButton(`/${id}/replies/${reply.id}/ban`, "link danger", "Ban", () => void showThread(id)),
-        ),
-        el("p", { className: "text", textContent: reply.body }),
-      ),
-    ),
-  );
   show(
     header(),
     backLink(),
@@ -387,36 +305,26 @@ async function showThread(id: number): Promise<void> {
       el("h1", { textContent: report.title }),
       el("p", { className: "meta" }, author(report.name, report.dev), " · ", when(report.at), ` · #${report.id}`),
       el("p", { className: "text", textContent: report.body }),
-      devTools,
-      logView,
     ),
     el("h2", {
       className: "replies-title",
       textContent: report.replies === 1 ? "1 reply" : `${report.replies} replies`,
     }),
-    replies,
+    el(
+      "ol",
+      { className: "replies" },
+      ...thread.replies.map(reply =>
+        el(
+          "li",
+          { className: reply.dev ? "window reply dev" : "window reply" },
+          el("p", { className: "meta" }, author(reply.name, reply.dev), " · ", when(reply.at)),
+          el("p", { className: "text", textContent: reply.body }),
+        ),
+      ),
+    ),
     replyForm(id),
     footer(),
   );
-}
-
-/** The developer bans whoever wrote a post: everything they posted goes, and they post nothing more */
-function banButton(path: string, className: string, label: string, then: () => void): HTMLButtonElement {
-  return el("button", {
-    type: "button",
-    className,
-    textContent: label,
-    onclick: () => {
-      if (window.confirm("Ban whoever wrote this? Everything they posted is deleted, and they can't post again.")) {
-        void api<{ removed: number }>(path, { method: "POST" })
-          .then(({ removed }) => {
-            window.alert(removed === 1 ? "Banned: 1 post deleted." : `Banned: ${removed} posts deleted.`);
-            then();
-          })
-          .catch((error: Error) => window.alert(error.message));
-      }
-    },
-  });
 }
 
 function replyForm(id: number): HTMLElement {
@@ -446,110 +354,14 @@ function replyForm(id: number): HTMLElement {
   return form;
 }
 
-/** The developer reads a report's log: one line per entry, problems in colour, and the file to download */
-async function openLog(id: number, into: HTMLElement): Promise<void> {
-  into.replaceChildren(el("p", { className: "quiet", textContent: "Loading the log…" }));
-  let file: LogFile;
-  try {
-    file = await api<LogFile>(`/${id}/log`);
-  } catch (error) {
-    into.replaceChildren(errorLine((error as Error).message));
-    return;
-  }
-  const download = el("a", {
-    className: "option",
-    textContent: "Download the log",
-    download: `bug-${id}-log.json`,
-    href: URL.createObjectURL(new Blob([JSON.stringify(file, null, 2)], { type: "application/json" })),
-  });
-  const lines = (Array.isArray(file.entries) ? file.entries : []).map(entry =>
-    el(
-      "li",
-      { className: `level-${String(entry.level ?? "info")}` },
-      `${String(entry.at ?? "").slice(11, 19)} ${String(entry.kind ?? "")}: ${String(entry.msg ?? "")}`,
-      entry.data !== undefined && el("code", { textContent: ` ${JSON.stringify(entry.data)}` }),
-    ),
-  );
-  const about = Object.entries(file)
-    .filter(([key]) => key !== "entries")
-    .map(([key, value]) => `${key}: ${typeof value === "string" ? value : JSON.stringify(value)}`)
-    .join("\n");
-  into.replaceChildren(
-    el("div", { className: "actions" }, download),
-    el("pre", { className: "about", textContent: about }),
-    el("ol", { className: "log" }, ...lines),
-  );
-}
-
-function showDev(): void {
-  const signedIn = devKey() !== null;
-  const key = el("input", { type: "password", name: "key", autocomplete: "current-password", required: true });
-  const result = el("div", { ariaLive: "polite" });
-  const send = el("button", { type: "submit", className: "option primary", textContent: "Sign in" });
-  const form = el(
-    "form",
-    { className: "window form" },
-    el("h1", { textContent: "Developer" }),
-    signedIn
-      ? el(
-          "div",
-          {},
-          el("p", { textContent: "You are signed in on this tab: logs and deletes are open to you." }),
-          el("button", {
-            type: "button",
-            className: "option",
-            textContent: "Sign out",
-            onclick: () => {
-              sessionStorage.removeItem(KEY_STORE);
-              location.hash = "#/";
-            },
-          }),
-        )
-      : el(
-          "div",
-          {},
-          field("Developer key", key, "The board's key (BUGS_KEY). It stays in this tab until you close it."),
-          result,
-          el("div", { className: "actions" }, send),
-        ),
-  );
-  form.addEventListener("submit", event => {
-    event.preventDefault();
-    send.disabled = true;
-    sessionStorage.setItem(KEY_STORE, key.value.trim());
-    void api("/admin")
-      .then(() => {
-        location.hash = "#/";
-      })
-      .catch((error: Error) => {
-        sessionStorage.removeItem(KEY_STORE);
-        result.replaceChildren(errorLine(error.message));
-        send.disabled = false;
-      });
-  });
-  show(header(), form, footer());
-  key.focus();
-}
-
 function backLink(): HTMLElement {
   return el("a", { href: "#/", className: "option back", textContent: "All reports" });
-}
-
-function footer(): HTMLElement {
-  return el(
-    "footer",
-    {},
-    el("span", { textContent: "Be kind. Swear words, links and contact details are hidden automatically." }),
-    el("a", { href: "#/dev", textContent: "Developer" }),
-  );
 }
 
 function route(): void {
   const path = location.hash.replace(/^#\/?/, "");
   if (path === "new") {
     showNew();
-  } else if (path === "dev") {
-    showDev();
   } else if (/^\d{1,10}$/.test(path)) {
     void showThread(Number(path));
   } else {

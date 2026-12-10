@@ -93,15 +93,17 @@ in a lobby or searching for a partner, answered at `GET /coop/online` (`{"player
 request with its own players, for the dev server.
 
 The Worker keeps the bug board too (D56): players' reports and replies at `/coop/bugs`, read on the site's page `bugs/`.
-It is one more Durable Object (`Bugs`, migration `v4`). Its logs open only with a key of your own, a secret of the Worker
-(at least 24 characters; keep it somewhere safe):
+They are in a D1 database of your own; the Worker can only list, show and post them, so the players' logs and the
+moderation are reachable only with your Cloudflare login. Before the first deploy, create it and put its id in
+`wrangler.toml` (`database_id` of `pokerogue-coop-bugs`), then make its tables:
 
 ```bash
-pnpm exec wrangler secret put BUGS_KEY
+pnpm exec wrangler d1 create pokerogue-coop-bugs
+pnpm exec wrangler d1 migrations apply pokerogue-coop-bugs --remote
 ```
 
-Then on the bug page, **Developer** at the bottom takes the key, for that tab only. Without the secret the board works,
-and nobody can read logs or delete posts.
+To read a report's log, or delete and ban, query it with your login, for example
+`pnpm exec wrangler d1 execute pokerogue-coop-bugs --remote --command "SELECT id, title, length(log) FROM reports"`.
 
 `pnpm exec wrangler dev` runs the Worker on this machine (with `--var ALLOWED_ORIGINS:*` for a local page);
 `wrangler tail` shows the deployed one's requests live.

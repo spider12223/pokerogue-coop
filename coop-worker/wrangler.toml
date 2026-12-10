@@ -21,10 +21,13 @@ class_name = "Matchmaker"
 name = "ONLINE"
 class_name = "Online"
 
-# The bug board (D56): reports and replies, and the logs only the developer reads (secret BUGS_KEY)
-[[durable_objects.bindings]]
-name = "BUGS"
-class_name = "Bugs"
+# The bug board (D56): reports, replies and the players' logs, in a D1 database only the owner's Cloudflare login reads in
+# full (`wrangler d1 execute pokerogue-coop-bugs --remote`); the Worker shows only reports and replies
+[[d1_databases]]
+binding = "BUGS_DB"
+database_name = "pokerogue-coop-bugs"
+database_id = "TO-BE-FILLED"
+migrations_dir = "migrations"
 
 # The room counter (D43): rooms opened and filled, by size, nothing else. Remove it and the relay counts nothing
 [[analytics_engine_datasets]]
@@ -47,6 +50,11 @@ new_sqlite_classes = ["Online"]
 [[migrations]]
 tag = "v4"
 new_sqlite_classes = ["Bugs"]
+
+# The bug board moved to D1 (its reports copied over first)
+[[migrations]]
+tag = "v5"
+deleted_classes = ["Bugs"]
 
 [vars]
 # The address of the game's pages, as the browser sends it in `Origin` (no path, no trailing slash).
