@@ -34,7 +34,7 @@ import {
   tokensMatch,
   upgradeResponse,
 } from "./shared.ts";
-import { countRoom, noteFilled } from "./stats.ts";
+import { countRoom, noteFilled, runModeOf } from "./stats.ts";
 
 /**
  * One co-op room on Cloudflare: the seats, tokens and holds of `coop-server`'s `RoomRegistry` and the forwarding of its
@@ -65,6 +65,8 @@ interface RoomState {
   lastActivity: number;
   /** Set once every seat was taken: the room was counted as filled (D43) */
   filled?: boolean;
+  /** The kind of run its host said it opens, for the counter (D43); none: unknown */
+  mode?: string;
 }
 
 interface Attachment {
@@ -103,14 +105,16 @@ export class Room extends DurableObject<Env> {
     const action = request.headers.get(ACTION_HEADER);
     const code = request.headers.get(CODE_HEADER) ?? "";
     const room = await this.load();
+    const params = new URL(request.url).searchParams;
     if (action === "create") {
-      const size = new URL(request.url).searchParams.get("seats") === "3" ? 3 : 2;
-      return room === null ? this.create(code, size) : new Response(null, { status: 409 });
+      const size = params.get("seats") === "3" ? 3 : 2;
+      return room === null
+        ? this.create(code, size, runModeOf(params.get("run")))
+        : new Response(null, { status: 409 });
     }
     if (room === null) {
       return rejectSocket("notFound");
     }
-    const params = new URL(request.url).searchParams;
     const seat = params.get("seat");
     const token = params.get("token");
     if (seat !== null || token !== null) {
@@ -124,16 +128,16 @@ export class Room extends DurableObject<Env> {
 
   // #region Seats
 
-  private async create(code: string, size: RoomSeats): Promise<Response> {
+  private async create(code: string, size: RoomSeats, mode: string): Promise<Response> {
     const token = newToken();
     const seats: Partial<Record<Seat, SeatState>> = {};
     for (const seat of roomSeats(size)) {
       seats[seat] = { token: null, heldUntil: null };
     }
     seats.host = { token, heldUntil: null };
-    this.state = { code, size, seats, lastActivity: Date.now() };
+    this.state = { code, size, seats, lastActivity: Date.now(), ...(mode === "" ? {} : { mode }) };
     await this.save();
-    countRoom(this.env.STATS, "created", size);
+    countRoom(this.env.STATS, "created", size, mode);
     const socket = this.accept("host", size);
     sendControl(socket.server, { t: "relay:created", code, seat: "host", token });
     this.tellOnline(this.state);
@@ -154,7 +158,7 @@ export class Room extends DurableObject<Env> {
     const filled = noteFilled(room);
     await this.save();
     if (filled) {
-      countRoom(this.env.STATS, "filled", sizeOf(room));
+      countRoom(this.env.STATS, "filled", sizeOf(room), room.mode);
     }
     const socket = this.accept(seat, sizeOf(room));
     sendControl(socket.server, { t: "relay:joined", code: room.code, seat, token });

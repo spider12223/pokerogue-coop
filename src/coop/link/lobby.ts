@@ -880,7 +880,7 @@ async function hostGame(
   ui.showText(coopText("gettingJoinCode", "Getting a join code…"));
   startLobbyLog();
   try {
-    room = ready?.room ?? (await createRoom(getRelayUrl(), players === 3 ? { seats: 3 } : {}));
+    room = ready?.room ?? (await createRoom(getRelayUrl(), players === 3 ? { seats: 3, runMode } : { runMode }));
     if (cancelled) {
       return;
     }
@@ -1226,7 +1226,7 @@ async function findPartner(
   }
   let room: HostRoom;
   try {
-    room = await createRoom(getRelayUrl());
+    room = await createRoom(getRelayUrl(), { runMode });
   } catch (error) {
     // The relay closes the queue's connection, and the partner goes back in the queue
     search.cancel();

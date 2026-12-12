@@ -1317,8 +1317,12 @@ know how many people play together (the connection numbers Cloudflare keeps cann
 two with an old connection still open).
 
 - **What is counted:** one data point when a room is opened (`created`) and one the first time its last seat is taken
-  (`filled`; a seat freed and taken again does not count twice). A data point is the event and the room's size, nothing
-  else: no address, room code, token, name or game data.
+  (`filled`; a seat freed and taken again does not count twice). A data point is the event, the room's size and its kind
+  of run, nothing else: no address, room code, token, name or game data.
+- **Kind of run** (Sam, 2026-12-12: how many tried Hardcore): a host opening a room for a new run sends `run=` its kind
+  (`classic`, `endless`, `challenge`, `hardcore`; D39, D41, D55) in the room's URL, Play again included; the relay keeps
+  it with the room and puts it on both its data points (`blob3`). Anything else, and a room with none (a continued run,
+  an older game), counts as "" (unknown).
 - **Where:** Workers Analytics Engine, dataset `pokerogue_coop_rooms` (binding `STATS` in `coop-worker/wrangler.toml`),
   kept 90 days. `coop-worker/src/stats.ts`. A relay without the binding (`wrangler dev`, a copy someone else hosts, or
   the Node `coop-server`) counts nothing.

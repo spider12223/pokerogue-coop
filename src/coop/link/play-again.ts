@@ -50,8 +50,8 @@ let answer: AgainAnswer | null = null;
 
 /** How this client reaches the relay for the new game; a test puts stand-ins here */
 export const playAgainNetwork = {
-  createRoom: (url: string, seats: PlayerCount = 2): Promise<HostRoom> =>
-    createRoom(url, seats === 3 ? { seats: 3 } : {}),
+  createRoom: (url: string, seats: PlayerCount = 2, runMode?: CoopRunMode): Promise<HostRoom> =>
+    createRoom(url, { ...(seats === 3 ? { seats: 3 } : {}), ...(runMode === undefined ? {} : { runMode }) }),
   host: hostAgain,
   join: joinGame,
 };
@@ -192,7 +192,7 @@ export function askPlayAgain(): Promise<void> {
               .map(seat => session.nameOf(seat))
               .join(" & ")
           : partner;
-        void playAgainNetwork.createRoom(getRelayUrl(), players).then(
+        void playAgainNetwork.createRoom(getRelayUrl(), players, session.runMode).then(
           room => {
             if (done || (!ofThree && partnerAnswer.gone)) {
               room.cancel();

@@ -300,3 +300,21 @@ describe("co-op stack over the relay", () => {
     expect((error as RelayError).reason).toBe("badToken");
   });
 });
+
+describe("the URL a host creates a room with", () => {
+  /** The URL `connect` opens, read from a socket that never opens */
+  function urlOf(request: Parameters<typeof RelayWsTransport.connect>[1]): URL {
+    let opened = "";
+    RelayWsTransport.connect("ws://relay.test/coop", request, url => {
+      opened = url;
+      return { readyState: 0, send: () => undefined, close: () => undefined, addEventListener: () => undefined };
+    });
+    return new URL(opened);
+  }
+
+  it("names a new run's kind for the relay's room counter (D43), and nothing when there is none", () => {
+    expect(urlOf({ mode: "create", seats: 3, runMode: "hardcore" }).searchParams.get("run")).toBe("hardcore");
+    expect(urlOf({ mode: "create", seats: 3, runMode: "hardcore" }).searchParams.get("seats")).toBe("3");
+    expect(urlOf({ mode: "create" }).searchParams.has("run")).toBe(false);
+  });
+});

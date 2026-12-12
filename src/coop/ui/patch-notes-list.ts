@@ -24,6 +24,12 @@ export interface PatchNote {
 
 export const PATCH_NOTES: readonly PatchNote[] = [
   {
+    date: "2026-12-12",
+    changed: [
+      "The co-op server's room count now also notes the kind of run a room is for (Classic, Endless, Challenge or Hardcore), so we can see which modes you enjoy. Still nothing about who you are: no names, addresses or game data.",
+    ],
+  },
+  {
     date: "2026-12-10",
     new: [
       "Bug reports have their own page: Report a problem opens it in a new tab. Write what happened, choose whether your game log goes with it (only the developer can read logs), and see other players' reports and reply to them. One report every 6 hours; add to yours with replies.",

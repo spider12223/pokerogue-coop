@@ -5,7 +5,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { type CountedRoom, countRoom, noteFilled, type StatsPoint } from "../src/stats.ts";
+import { type CountedRoom, countRoom, noteFilled, runModeOf, type StatsPoint } from "../src/stats.ts";
 
 /** A sink that keeps what it was given, in place of a Workers Analytics Engine dataset */
 function sink(): { points: StatsPoint[]; writeDataPoint(point: StatsPoint): void } {
@@ -14,14 +14,23 @@ function sink(): { points: StatsPoint[]; writeDataPoint(point: StatsPoint): void
 }
 
 describe("The relay's room counter (D43)", () => {
-  it("counts a room as its event and its size, and nothing else", () => {
+  it("counts a room as its event, its size and its kind of run, and nothing else", () => {
     const stats = sink();
-    countRoom(stats, "created", 3);
+    countRoom(stats, "created", 3, "hardcore");
     countRoom(stats, "filled", 2);
     expect(stats.points).toEqual([
-      { indexes: ["created"], blobs: ["created", "3"], doubles: [3] },
-      { indexes: ["filled"], blobs: ["filled", "2"], doubles: [2] },
+      { indexes: ["created"], blobs: ["created", "3", "hardcore"], doubles: [3] },
+      { indexes: ["filled"], blobs: ["filled", "2", ""], doubles: [2] },
     ]);
+  });
+
+  it("takes only the game's kinds of run from the host; anything else is unknown", () => {
+    for (const mode of ["classic", "endless", "challenge", "hardcore"]) {
+      expect(runModeOf(mode)).toBe(mode);
+    }
+    for (const junk of [null, "", "HARDCORE", "hardcore ", "x".repeat(5000)]) {
+      expect(runModeOf(junk)).toBe("");
+    }
   });
 
   it("counts nothing on a relay without the dataset (wrangler dev, a copy someone hosts)", () => {

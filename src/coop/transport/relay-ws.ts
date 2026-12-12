@@ -7,7 +7,7 @@
  * `src/coop/relay-websocket-transport.ts` (AGPL-3.0-only); the seat-token rejoin flow is new.
  */
 
-import type { PlayerCount, Seat } from "#coop/protocol";
+import type { CoopRunMode, PlayerCount, Seat } from "#coop/protocol";
 import type { CloseInfo, RawTransport, Unsubscribe } from "#coop/transport/transport";
 
 /**
@@ -36,8 +36,8 @@ type RelayControlMessage =
 
 /** How to enter the relay: create a room as host, join one by code as guest, or take a seat back with its token. */
 export type RelayConnectRequest =
-  /** `seats: 3` makes a room of three (D40) */
-  | { mode: "create"; seats?: PlayerCount }
+  /** `seats: 3` makes a room of three (D40); `runMode` is a new run's kind, for the relay's room counter (D43) */
+  | { mode: "create"; seats?: PlayerCount; runMode?: CoopRunMode }
   | { mode: "join"; code: string }
   | { mode: "rejoin"; code: string; seat: Seat; token: string };
 
@@ -86,6 +86,9 @@ function buildUrl(baseUrl: string, request: RelayConnectRequest): string {
     params.set("role", "host");
     if (request.seats === 3) {
       params.set("seats", "3");
+    }
+    if (request.runMode !== undefined) {
+      params.set("run", request.runMode);
     }
   } else {
     params.set("code", request.code);

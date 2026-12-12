@@ -1114,6 +1114,8 @@ export interface RoomOptions {
   reliable?: ReliableOptions;
   /** A room of three (D40), when creating one; default two */
   seats?: PlayerCount;
+  /** A new run's kind, when creating its room: the relay counts rooms by it (D43); none for a continued run */
+  runMode?: CoopRunMode;
 }
 
 /** A room the host created and is waiting in. */
@@ -1155,7 +1157,11 @@ export interface GuestRoom {
  */
 export async function createRoom(url: string, options: RoomOptions = {}): Promise<HostRoom> {
   const seats = options.seats ?? 2;
-  const relay = RelayWsTransport.connect(url, { mode: "create", seats }, options.webSocketFactory);
+  const relay = RelayWsTransport.connect(
+    url,
+    { mode: "create", seats, ...(options.runMode === undefined ? {} : { runMode: options.runMode }) },
+    options.webSocketFactory,
+  );
   // Register before the code is shown: the guest can join the moment it is
   const partner = new Promise<void>((resolve, reject) => {
     relay.onRelayEvent(event => {
