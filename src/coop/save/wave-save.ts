@@ -97,9 +97,9 @@ export function saveCoopWaveStart(resumeAt?: RewardResume): boolean {
     // (a host whose page is reloaded in the middle of the run keeps the run's debug menu, D42)
     debug: session.debug,
     session: json,
-    ...(globalScene.gameMode.isChallenge
-      ? { runMode: "challenge", challenges: challengesOn() }
-      : { runMode: globalScene.gameMode.isEndless ? "endless" : "classic" }),
+    // The session's kind, not the game mode's: a Hardcore run's game mode is a challenge run's (D55)
+    runMode: session.runMode,
+    ...(globalScene.gameMode.isChallenge ? { challenges: challengesOn() } : {}),
   };
   // A full storage first makes room (the co-op log gives its copy up), and the file is written again
   if (!writeCoopSlot(store, slot, session.file) && !(makeStorageRoom() && writeCoopSlot(store, slot, session.file))) {

@@ -1641,6 +1641,10 @@ Implementation:
   last one again. Start sends the final one with the buffs; the guests' screen ends on it (`src/coop/link/hardcore-pick.ts`).
 - The host draws the buffs with `Math.random`, as it draws the run seed (D3); they go to the others in the Start message
   and in START (a run played again draws them at START), and every client gives them before the first wave.
+- A Hardcore run's kind is the session's `runMode`, never worked out from the game mode (a challenge run's): the wave
+  save and Play again take it from there (2026-12-12; before, both said "challenge": a continued Hardcore run lost its
+  cash-outs and no-retry, and Play again also dropped co-op's own toggles and drew no buffs). A save from before that
+  says "challenge" with co-op's own toggles is read back as Hardcore (`readCoopSlot`).
 - The milestone is `CoopCashOutPhase`, after the wave's victory and before anything else of its end: a `CASH_OUT`
   decision of the host (key `(wave, 0, CASH_OUT)`; take-over asks, D17). A cash out ends the run as a game over that is not
   a wipe (`GameOverPhase(false, wave)`), with each client giving its own player the vouchers. `COOP_PROTOCOL_VERSION`

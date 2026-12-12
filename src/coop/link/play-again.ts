@@ -199,11 +199,11 @@ export function askPlayAgain(): Promise<void> {
               finish(couldNot);
               return;
             }
-            // The new game is the same kind of run (D39), with the same challenges (D41)
-            const mode = globalScene.gameMode;
-            pending = mode.isChallenge
-              ? { seat: "host", room, partner: names, runMode: "challenge", challenges: challengesOn(mode), file }
-              : { seat: "host", room, partner: names, runMode: mode.isEndless ? "endless" : "classic", file };
+            // The new game is the same kind of run (D39, D55), with the same challenges (D41)
+            const { runMode } = session;
+            pending = globalScene.gameMode.isChallenge
+              ? { seat: "host", room, partner: names, runMode, challenges: challengesOn(), file }
+              : { seat: "host", room, partner: names, runMode, file };
             link.sendLobby({ t: "againCode", code: room.identity.code });
             // The guest leaves the old room as soon as it has the code; until then that room carries it
             timer = setTimeout(() => finish(null), LEAVE_WAIT_MS);

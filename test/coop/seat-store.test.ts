@@ -26,6 +26,7 @@ import {
   type SeatRecord,
   saveSeat,
 } from "#coop/save/seat-store";
+import { Challenges } from "#enums/challenges";
 import { describe, expect, it } from "vitest";
 
 /** A `Storage` in a Map, with the order and `length` of the real one */
@@ -171,6 +172,18 @@ describe("the co-op slot of the host (D19)", () => {
     expect(debugMenuOnRejoin({ ...slot, debug: false }, true)).toBe(false);
     expect(debugMenuOnRejoin(slot, true)).toBe(true);
     expect(debugMenuOnRejoin(slot, false)).toBe(false);
+  });
+
+  it("reads a Hardcore run saved as a challenge run (before 2026-12-12) as the Hardcore run it is (D55)", () => {
+    const store = new MemoryStore();
+    // co-op's own toggles give it away
+    const toggles = [Challenges.HARDER_HITS, Challenges.LEANER_REWARDS].map(id => ({ id, value: 1, severity: 0 }));
+    writeCoopSlot(store, { ...slot, runMode: "challenge", challenges: toggles }, 1);
+    expect(readCoopSlot(store, 1)?.runMode).toBe("hardcore");
+    // a challenge run with the game's challenges only stays one
+    const inverse = [{ id: Challenges.INVERSE_BATTLE, value: 1, severity: 0 }];
+    writeCoopSlot(store, { ...slot, runMode: "challenge", challenges: inverse }, 1);
+    expect(readCoopSlot(store, 1)?.runMode).toBe("challenge");
   });
 
   it("lives under a key no solo slot has", () => {

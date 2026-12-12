@@ -1206,7 +1206,15 @@ export async function openCoopRun(
         ? { host: "host-account", guest: "guest-account", guest2: "guest2-account" }
         : { host: "host-account", guest: "guest-account" },
     players: scenario.players ?? 2,
-    ...(scenario.hardcore ? { runMode: "hardcore" as const, challenges: scenario.challenges ?? [] } : {}),
+    // The session's kind of run, as the lobby gives it (D39, D41, D55)
+    runMode: scenario.hardcore
+      ? "hardcore"
+      : scenario.endless
+        ? "endless"
+        : scenario.challenges === undefined
+          ? "classic"
+          : "challenge",
+    ...(scenario.hardcore ? { challenges: scenario.challenges ?? [] } : {}),
     starterOwners:
       scenario.starterOwners ?? (scenario.players === 3 ? defaultStarterOwners(2, 3) : defaultStarterOwners()),
     ...(scenario.file === undefined ? {} : { file: scenario.file }),

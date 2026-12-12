@@ -28,6 +28,9 @@ export const PATCH_NOTES: readonly PatchNote[] = [
     changed: [
       "The co-op server's room count now also notes the kind of run a room is for (Classic, Endless, Challenge or Hardcore), so we can see which modes you enjoy. Still nothing about who you are: no names, addresses or game data.",
     ],
+    fixed: [
+      "A Hardcore run stays a Hardcore run after Play again and after Continue: same toggles, new buffs, cash-outs at waves 50, 100 and 150, and no retry. Before, both turned it into a plain Challenge run. A Hardcore run you saved before this update continues as Hardcore too (if it has Enemies Hit Harder, Stronger Enemies or Leaner Rewards on), and the menu says Continue (Hardcore).",
+    ],
   },
   {
     date: "2026-12-10",

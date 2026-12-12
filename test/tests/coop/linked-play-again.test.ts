@@ -73,11 +73,13 @@ describe("Co-op: Play again at the end of a run (D35)", () => {
     endless = false,
     challenges?: CoopChallenge[],
     file?: number,
+    hardcore = false,
   ): Promise<LinkedRun> {
     run = await openLinkedRun(phaserGame, {
       seat,
       scenario: {
         endless,
+        hardcore,
         ...(challenges === undefined ? {} : { challenges }),
         ...(file === undefined ? {} : { file }),
       },
@@ -186,6 +188,27 @@ describe("Co-op: Play again at the end of a run (D35)", () => {
     expect(await toTitle).toBe("TitlePhase");
     expect(startPlayAgain(callbacks)).toBe(true);
     expect(stand.hostAgain).toHaveBeenCalledWith(callbacks, room, "Alex", "challenge", [inverse], 1);
+  });
+
+  it("host of a Hardcore run: its save and the new game are Hardcore runs with the same toggles (D55)", async () => {
+    const toggles = [Challenges.HARDER_HITS, Challenges.LEANER_REWARDS].map(id => ({ id, value: 1, severity: 0 }));
+    const r = await start("host", false, toggles, undefined, true);
+    await advanceTo(r.ctx, ["CommandPhase"]);
+    // the wave's save says Hardcore: Continue goes on with a Hardcore run
+    expect(readCoopSlot(localStorage, 1)?.runMode).toBe("hardcore");
+    expect(await playToRunEnd(r)).toBe(false);
+    r.partner.sendLobby({ t: "again", want: true });
+    const toTitle = advanceTo(r.ctx, ["TitlePhase"]);
+    await answerEndScreen(r, true);
+    await vi.waitUntil(() => r.partner.lobbySeen.some(message => message.t === "againCode"), {
+      interval: 5,
+      timeout: 10_000,
+    });
+    r.partner.bye();
+    expect(await toTitle).toBe("TitlePhase");
+    expect(startPlayAgain(callbacks)).toBe(true);
+    expect(stand.createRoom).toHaveBeenCalledWith(expect.any(String), 2, "hardcore");
+    expect(stand.hostAgain).toHaveBeenCalledWith(callbacks, room, "Alex", "hardcore", toggles, 1);
   });
 
   it("guest: it waits for the host's answer, then for the code, and joins the new room", async () => {

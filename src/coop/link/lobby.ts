@@ -580,6 +580,8 @@ function continueLabel(slot: CoopSlot): string {
       return coopText("continueEndlessRun", "Continue (Endless, wave {{wave}})", { wave: slot.wave });
     case "challenge":
       return coopText("continueChallengeRun", "Continue (Challenge, wave {{wave}})", { wave: slot.wave });
+    case "hardcore":
+      return coopText("continueHardcoreRun", "Continue (Hardcore, wave {{wave}})", { wave: slot.wave });
     default:
       return coopText("continueRun", "Continue (wave {{wave}})", { wave: slot.wave });
   }

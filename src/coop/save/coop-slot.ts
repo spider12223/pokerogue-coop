@@ -12,6 +12,7 @@ import {
   runChallengesFit,
   type SeatRecord,
 } from "#coop/protocol";
+import { HARDCORE_EXTRAS } from "#coop/rules/hardcore-extras";
 import type { KeyValueStore } from "#coop/save/seat-store";
 
 /**
@@ -147,7 +148,10 @@ export function readCoopSlot(store: KeyValueStore, file: number): CoopSlot | nul
     }
     const parsed: unknown = JSON.parse(text);
     if (isCoopSlot(parsed)) {
-      return parsed;
+      // A Hardcore run saved before 2026-12-12 says "challenge" (D55): co-op's own toggles give it away
+      const hardcore =
+        parsed.runMode === "challenge" && parsed.challenges?.some(c => HARDCORE_EXTRAS.includes(c.id)) === true;
+      return hardcore ? { ...parsed, runMode: "hardcore" } : parsed;
     }
     store.removeItem(key);
   } catch {
