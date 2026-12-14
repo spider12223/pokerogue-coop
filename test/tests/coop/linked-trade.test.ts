@@ -8,7 +8,7 @@ import { settings } from "#app/global-settings-manager";
 import { controllerOf, ownerOf } from "#coop/decisions/control";
 import type { RejectReason } from "#coop/decisions/sequencer";
 import { validateProposal } from "#coop/decisions/validate";
-import { tradeDoneKey, tradeKey, tradeRequestKey } from "#coop/rules/trade";
+import { checkTradeProposal, tradeDoneKey, tradeKey, tradeRequestKey } from "#coop/rules/trade";
 import { isCoopSaveBlock } from "#coop/save/save-block";
 import { modifierTypes } from "#data/data-lists";
 import { Button } from "#enums/buttons";
@@ -127,6 +127,17 @@ describe("Co-op: trading (D11)", () => {
     await advanceTo(r.ctx, ["CommandPhase"]);
   }
 
+  it("a Pokémon an encounter took for good (Dark Deal) is no one's: the giver's last one cannot be given away", async () => {
+    const r = await start();
+    await advanceTo(r.ctx, ["CommandPhase"]);
+    const [keep, ...gone] = mine(r);
+    for (const pokemon of gone) {
+      r.ctx.game.scene.removePokemonFromPlayerParty(pokemon);
+      expect(r.session.ownership.has(pokemon.id)).toBe(false);
+    }
+    expect(checkTradeProposal("host", { give: keep.id, want: null }, r.session.ownership)).toBe("lastOne");
+  });
+
   describe("the request", () => {
     it("is made on the reward screen by either player, once, and the screen goes on", async () => {
       const r = await start();
@@ -191,6 +202,16 @@ describe("Co-op: trading (D11)", () => {
       expect(log).toContain("LearnMovePhase");
       expect(log).not.toContain("CoopTradePhase");
     });
+  });
+
+  it("a screen a reload throws out of stops hearing refusals: the next one's would play the error twice (D13)", async () => {
+    const r = await start();
+    const listeners = () => (r.link.sequencer as unknown as { rejectListeners: Set<unknown> }).rejectListeners.size;
+    await toTradeScreen(r);
+    const open = listeners();
+    // a reload: the epoch moves on, and what the screen waits for is abandoned
+    r.link.beginEpoch(1, r.link.sequencer.nextExpected);
+    await vi.waitUntil(() => listeners() === open - 1, { interval: 5, timeout: 3000 });
   });
 
   describe("on the trade screen", () => {

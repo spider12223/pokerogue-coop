@@ -5,9 +5,9 @@
  */
 
 import type { Envelope } from "#coop/protocol";
-import { createLoopbackPair } from "#coop/transport/loopback";
 import { MAX_FRAME_CHARS, ReliableTransport } from "#coop/transport/reliable";
 import type { RawTransport } from "#coop/transport/transport";
+import { createLoopbackPair } from "#test/helpers/loopback";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 function message(n: number): Envelope {
@@ -179,6 +179,28 @@ describe("ReliableTransport", () => {
       raw.push(data(10_000_000));
       expect(transport.stats.heldBack).toBe(255);
       expect(transport.stats.tooFarAhead).toBe(2001 - 2 - 255 + 1);
+    });
+
+    it("holds back no more than 8 MB of frames together: big frames out of order cannot fill the tab's memory", () => {
+      const raw = new StubRaw();
+      const transport = new ReliableTransport(raw);
+      const received = collect(transport);
+      raw.push(data(1));
+      // frames of almost a megabyte each, all ahead of the gap at 2
+      const big = (n: number): string =>
+        JSON.stringify({ n, b: { ...message(n), pad: "x".repeat(MAX_FRAME_CHARS - 200) } });
+      for (let n = 3; n <= 40; n++) {
+        raw.push(big(n));
+      }
+      expect(transport.stats.heldBack).toBe(8);
+      expect(transport.stats.tooFarAhead).toBe(30);
+      // once the gap closes, what was held is delivered and the room is free again
+      raw.push(data(2));
+      expect(received).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+      for (let n = 12; n <= 19; n++) {
+        raw.push(big(n));
+      }
+      expect(transport.stats.heldBack).toBe(16);
     });
 
     it("holds back nothing before the first frame of a numbering: an old one still on its way cannot take a new one's place (D20)", () => {

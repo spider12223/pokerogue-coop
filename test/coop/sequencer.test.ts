@@ -7,9 +7,9 @@
 import { DesyncError, ProposalRejectedError, type RejectReason, Sequencer } from "#coop/decisions/sequencer";
 import { type DecisionKey, type Envelope, type Seat, seatsFor } from "#coop/protocol";
 import { FanoutTransport } from "#coop/transport/fanout";
-import { createLoopbackRoom } from "#coop/transport/loopback";
 import { ReliableTransport } from "#coop/transport/reliable";
 import { RoutedHub } from "#coop/transport/routed";
+import { createLoopbackRoom } from "#test/helpers/loopback";
 import { describe, expect, it } from "vitest";
 import { createManualLink } from "./manual-link";
 
@@ -124,6 +124,17 @@ describe("Sequencer: three seats (D40)", () => {
     expect(refused).toEqual(["authorMismatch"]);
     expect(atGuest.filter(m => m.kind === "REJECT").map(m => m.payload)).toEqual([{ reason: "authorMismatch" }]);
     expect(atGuest2.filter(m => m.kind === "REJECT")).toEqual([]);
+  });
+
+  it("says whose refused proposal it was: the host's screens react to the host's own only", async () => {
+    const { host, guestLink } = setupThree();
+    const refused: { reason: RejectReason; author: string }[] = [];
+    host.onProposalRejected(({ reason, author }) => refused.push({ reason, author }));
+    void host.awaitDecision(k(2, 1));
+    guestLink.send({ key: k(2, 1), author: "guest2", kind: "PROPOSE", payload: "forged", from: "guest2" });
+    await settleThree();
+    // the channel it came on says who sent it, whatever it wrote
+    expect(refused).toEqual([{ reason: "authorMismatch", author: "guest" }]);
   });
 
   it("in a game of two, ignores a `from` the guest wrote: the guest is the guest", async () => {
@@ -353,7 +364,7 @@ describe("Sequencer: key assertion", () => {
   it("notices a mismatch that arrives while the simulation is already waiting", async () => {
     const { guest, guestSeq } = setup();
     const pending = guestSeq.awaitDecision(k(4, 0, "REWARD_PICK"));
-    guest.receive(sequenced(1, k(4, 0, "REWARD_TARGET")));
+    guest.receive(sequenced(1, k(4, 0, "REROLL")));
     await expect(pending).rejects.toBeInstanceOf(DesyncError);
   });
 
@@ -387,7 +398,7 @@ describe("Sequencer: key assertion", () => {
       [1, 0],
     ]) {
       const { hostSeq, guestSeq, settle } = setup();
-      const hostBoth = hostSeq.awaitAll([k(1, 0), k(1, 1)]);
+      const hostBoth = Promise.all([hostSeq.awaitDecision(k(1, 0)), hostSeq.awaitDecision(k(1, 1))]);
       const guestSlot0 = guestSeq.awaitDecision(k(1, 0));
       const guestSlot1 = guestSeq.awaitDecision(k(1, 1));
       for (const ref of order) {
@@ -439,7 +450,7 @@ describe("Sequencer: host validation", () => {
       guestSeq.propose(k(1, 0));
       settle();
     });
-    expect(await rejected).toEqual({ key: k(1, 0), reason: "authorNotAllowed" });
+    expect(await rejected).toEqual({ key: k(1, 0), reason: "authorNotAllowed", author: "guest" });
     expect(hostSeq.lastApplied).toBe(0);
     // The owner can still decide it.
     hostSeq.propose(k(1, 0), "mine");

@@ -57,6 +57,8 @@ export interface EpochStats {
  * future epoch must not grow the tab's memory without end
  */
 export const MAX_HELD_NEWER = 2048;
+/** And how many characters they may have together: 2,048 frames of a megabyte each would take gigabytes */
+export const MAX_HELD_NEWER_CHARS = 8 * 1_048_576;
 
 /**
  * The part of the reliable channel an epoch transport needs: what the sequencer talks to, and the volatile frames (a
@@ -83,6 +85,8 @@ export class EpochTransport implements EpochInner {
   private readonly listeners = new Set<(message: Envelope) => void>();
   private innerStop: Unsubscribe | null = null;
   private held: Envelope[] = [];
+  /** The length of the held messages as JSON, together ({@linkcode MAX_HELD_NEWER_CHARS}) */
+  private heldChars = 0;
 
   /** Whether it takes messages from the channel below yet (see `deferStart`) */
   private started: boolean;
@@ -122,6 +126,7 @@ export class EpochTransport implements EpochInner {
     this.current = epoch;
     const waiting = this.held;
     this.held = [];
+    this.heldChars = 0;
     for (const message of waiting) {
       const messageEpoch = message.epoch ?? 0;
       if (messageEpoch === this.current) {
@@ -129,6 +134,7 @@ export class EpochTransport implements EpochInner {
         this.dispatch(message);
       } else if (messageEpoch > this.current) {
         this.held.push(message);
+        this.heldChars += JSON.stringify(message).length;
       } else {
         this.stats.droppedOlder++;
       }
@@ -195,12 +201,15 @@ export class EpochTransport implements EpochInner {
     } else if (epoch < this.current) {
       this.stats.droppedOlder++;
     } else if (message.kind !== "COSMETIC") {
-      if (this.held.length >= MAX_HELD_NEWER) {
+      // (measured only when held: messages of a newer epoch come only around a reload)
+      const chars = JSON.stringify(message).length;
+      if (this.held.length >= MAX_HELD_NEWER || this.heldChars + chars > MAX_HELD_NEWER_CHARS) {
         this.stats.droppedNewer = (this.stats.droppedNewer ?? 0) + 1;
         return;
       }
       this.stats.heldNewer++;
       this.held.push(message);
+      this.heldChars += chars;
     }
   }
 

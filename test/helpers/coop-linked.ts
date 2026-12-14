@@ -30,7 +30,6 @@ import { type CoopSession, requireCoopSession, rewardPickerOf } from "#coop/sess
 import { attachCheckpointExchange } from "#coop/sync/checkpoint-exchange";
 import { EpochTransport } from "#coop/transport/epoch";
 import { FanoutTransport } from "#coop/transport/fanout";
-import { createLoopbackPair, createLoopbackRoom } from "#coop/transport/loopback";
 import type { RelayWsTransport } from "#coop/transport/relay-ws";
 import { ReliableTransport } from "#coop/transport/reliable";
 import { RoutedHub } from "#coop/transport/routed";
@@ -60,6 +59,7 @@ import {
   type Scenario,
   type SharedRun,
 } from "#test/helpers/coop-harness";
+import { createLoopbackPair, createLoopbackRoom } from "#test/helpers/loopback";
 import type { ConfirmUiHandler } from "#ui/confirm-ui-handler";
 import type { OptionSelectUiHandler } from "#ui/option-select-ui-handler";
 import type Phaser from "phaser";
@@ -197,9 +197,9 @@ export class ScriptedPartner {
     this.channel.send({ key: null, author: this.seat, kind: "LOBBY", payload: message });
   }
 
-  /** Leave the room for good, as the partner's client does when it goes back to the title (the real client hears `BYE`) */
+  /** Leave the room for good, as the partner's client does when it goes back to the title: the relay tells the real client */
   bye(): void {
-    this.channel.send({ key: null, author: this.seat, kind: "BYE", payload: null });
+    (this.session.link as unknown as { emitEnd(end: "peerGone"): void }).emitEnd("peerGone");
   }
 
   /** Send a checkpoint as the partner's client would (D13): a test makes it differ from the real client's to cause a resync */

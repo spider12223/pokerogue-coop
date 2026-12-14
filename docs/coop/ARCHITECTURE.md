@@ -101,7 +101,7 @@ Every message is an `Envelope` (`protocol.ts`): `kind` (`HELLO`, `LOBBY`, `START
 `payload`, and optionally `seq`, `epoch` and `takeover`. A message shape that changes incompatibly bumps
 `COOP_PROTOCOL_VERSION`, and the handshake refuses a partner on another version.
 
-Tests replace the bottom layer: `transport/loopback.ts` (`createLoopbackPair`) is an in-process pair that drops,
+Tests replace the bottom layer: `test/helpers/loopback.ts` (`createLoopbackPair`) is an in-process pair that drops,
 duplicates and reorders frames from a seed, and `test/coop/manual-link.ts` lets a test decide when each message arrives.
 
 ## The link and the handshake
@@ -143,7 +143,7 @@ code, because simulation code (`src/battle.ts`, `src/field/pokemon.ts`) imports 
 
 - **The simulation says what it expects.** `awaitDecision(key)` opens a window of one key. `awaitOneOf(entries)` opens a
   window of several keys in which the first sequenced one closes the others (the reward screen, the trade screen).
-  `awaitAll(keys)` waits for every key, in any order. Each entry can name the seats allowed to author it.
+  `awaitEach(entries)` waits for each key on its own, in any order. Each entry can name the seats allowed to author it.
 - **Proposals.** On the guest, `propose(key, payload)` sends `PROPOSE`; on the host it goes straight into sequencing.
   The host checks the key, the author (skipped for `takeover: true`), duplicates and closed keys, and the payload
   (`validatePayload`, wired to `validateProposal` in `validate.ts`). A proposal for a window the host's own simulation
@@ -412,7 +412,6 @@ in tests. Keep it that way: nothing in a pure module may import a game module, d
 | `transport/epoch.ts` | `EpochTransport` (stamps the epoch; drops older, holds newer, a `RESYNC` always passes), `EpochChangedError` | D18 | yes |
 | `transport/routed.ts` | `RoutedHub`: the host's end of a room of three, one channel per guest over the relay's routed frames | D40 | yes |
 | `transport/fanout.ts` | `FanoutTransport`: the host's messages to every guest of a room of three, one reliable channel each | D40 | yes |
-| `transport/loopback.ts` | An in-process transport pair (and room of three) with seeded drop, duplicate and reorder, for the tests | D14 | yes |
 | `transport/match-ws.ts` | Find a partner: the queue's connection to the relay, its keepalive and its outcome | D37 | yes |
 | `transport/relay-url.ts` | `relayUrlFor` (`VITE_COOP_RELAY_URL`, else `/coop` of the page's origin, `wss` on `https`), `logUrlFor`, `onlineUrlFor` | D22, D26, D46 | yes |
 
@@ -439,7 +438,7 @@ in tests. Keep it that way: nothing in a pure module may import a game module, d
 
 | Module | What it does | Rules | Pure |
 |---|---|---|---|
-| `decisions/sequencer.ts` | `Sequencer`: `seq`, windows (`awaitDecision`, `awaitEach`, `awaitOneOf`, `awaitAll`; a window is opened whole), validation, parking, `REJECT`, take over, legality (`setLegality`), epochs (`resetForEpoch`, `reserveSeq`), `DesyncError` | D2, D17, D18, D24 | yes |
+| `decisions/sequencer.ts` | `Sequencer`: `seq`, windows (`awaitDecision`, `awaitEach`, `awaitOneOf`; a window is opened whole), validation, parking, `REJECT`, take over, legality (`setLegality`), epochs (`resetForEpoch`, `reserveSeq`), `DesyncError` | D2, D17, D18, D24 | yes |
 | `decisions/decision-keys.ts` | The keys of turn, switch and prompt decisions | D2 | yes |
 | `decisions/prompt-payloads.ts` | Payloads of the prompts (learn-move, evolution, biome, catch release) and their guards | D2, D10 | yes |
 | `decisions/turn-commands.ts` | A turn command on the wire and back; side action and side pick payloads | D2, D8 | yes |

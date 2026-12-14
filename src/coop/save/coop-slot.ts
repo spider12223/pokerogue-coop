@@ -169,12 +169,6 @@ export function readCoopSlots(store: KeyValueStore): (CoopSlot | null)[] {
   return Array.from({ length: COOP_SLOT_FILES }, (_, i) => readCoopSlot(store, i + 1));
 }
 
-/** @returns The first save file with no run in it, or `null` if every one has one */
-export function firstFreeCoopFile(store: KeyValueStore): number | null {
-  const index = readCoopSlots(store).indexOf(null);
-  return index === -1 ? null : index + 1;
-}
-
 /**
  * The run of a save file is over (victory, game over) or deleted: it goes. Leaving it behind would offer a finished run to
  * continue.

@@ -426,17 +426,12 @@ describe("take over (D17)", () => {
       },
     );
 
-    it.each([
-      "TURN_COMMANDS",
-      "REWARD_PICK",
-      "REWARD_TARGET",
-      "REROLL",
-      "REWARD_LOCK",
-      "SHOP_BUY",
-      "REWARD_TRANSFER",
-    ] as const)("%s is the phase's own: the command screen, or the picker's place on the reward screen", kind => {
-      expect(takeoverPlan({ kind, ref: 1 })).toEqual({ mode: "custom" });
-    });
+    it.each(["TURN_COMMANDS", "REWARD_PICK", "REROLL", "REWARD_LOCK", "SHOP_BUY", "REWARD_TRANSFER"] as const)(
+      "%s is the phase's own: the command screen, or the picker's place on the reward screen",
+      kind => {
+        expect(takeoverPlan({ kind, ref: 1 })).toEqual({ mode: "custom" });
+      },
+    );
 
     it("cannot be taken over where nobody waits for the partner's turn to propose", () => {
       expect(canTakeOver("TRADE_PROPOSE")).toBe(false);

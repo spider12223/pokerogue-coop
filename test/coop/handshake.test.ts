@@ -6,8 +6,8 @@
 
 import { guestHandshake, hostHandshake, type SettingsOverlayPort } from "#coop/link/handshake";
 import { type BuildIdentity, hashCanonical, type PinnedSettings } from "#coop/protocol";
-import { createLoopbackPair } from "#coop/transport/loopback";
 import { ReliableTransport } from "#coop/transport/reliable";
+import { createLoopbackPair } from "#test/helpers/loopback";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createManualLink } from "./manual-link";
 

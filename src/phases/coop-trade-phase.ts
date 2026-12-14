@@ -80,28 +80,39 @@ export class CoopTradePhase extends Phase {
     }
 
     const { sequencer } = link;
-    this.stopWatchingRejections = sequencer.onProposalRejected(({ key, reason }) => this.onRejected(key, reason));
-    await globalScene.ui.setMode(UiMode.COOP_TRADE, this.actions(), this.model());
-
-    while (!this.state.finished) {
-      // While the partner is away, or a reload is due, the screen does not go on (D20, D13)
-      await coopGate();
-      const { waveIndex: wave } = globalScene.currentBattle;
-      const entries = this.state.window(wave);
-      session.openWindow = [...session.openWindow, ...entries.map(entry => entry.key)];
-      this.watchPartner();
-      let decision: Decision;
-      try {
-        decision = await sequencer.awaitOneOf(entries);
-      } finally {
-        this.watcher?.stop();
-        this.watcher = null;
-        session.openWindow = session.openWindow.filter(open => !entries.some(entry => entry.key === open));
+    // (the host hears of its guests' refused proposals too: those are not this screen's)
+    this.stopWatchingRejections = sequencer.onProposalRejected(({ key, reason, author }) => {
+      if (author === sequencer.role) {
+        this.onRejected(key, reason);
       }
-      this.awaiting = false;
-      this.notice = null;
-      this.afterEffect(this.state.apply(decision), decision);
-      this.refresh();
+    });
+    try {
+      await globalScene.ui.setMode(UiMode.COOP_TRADE, this.actions(), this.model());
+
+      while (!this.state.finished) {
+        // While the partner is away, or a reload is due, the screen does not go on (D20, D13)
+        await coopGate();
+        const { waveIndex: wave } = globalScene.currentBattle;
+        const entries = this.state.window(wave);
+        session.openWindow = [...session.openWindow, ...entries.map(entry => entry.key)];
+        this.watchPartner();
+        let decision: Decision;
+        try {
+          decision = await sequencer.awaitOneOf(entries);
+        } finally {
+          this.watcher?.stop();
+          this.watcher = null;
+          session.openWindow = session.openWindow.filter(open => !entries.some(entry => entry.key === open));
+        }
+        this.awaiting = false;
+        this.notice = null;
+        this.afterEffect(this.state.apply(decision), decision);
+        this.refresh();
+      }
+    } finally {
+      // A reload throws out of the loop (D13): this screen is over then, and must not hear the next one's refusals
+      this.stopWatchingRejections?.();
+      this.stopWatchingRejections = null;
     }
     this.finish();
   }

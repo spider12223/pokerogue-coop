@@ -24,12 +24,18 @@ const REPORT = {
 };
 const SCHEMA = readFileSync(new URL("../migrations/0001_bug_board.sql", import.meta.url), "utf8");
 
-/** A board over its own database, as D1's, with the migration applied; `db` is the owner's own view of it */
+/**
+ * A board over its own database, as D1's, with the migration applied; `db` is the owner's own view of it. Each statement
+ * waits a turn first, as D1's round trip does, so requests sent together interleave between statements.
+ */
 function newBoard(): { board: BugBoard; db: DatabaseSync } {
   const db = new DatabaseSync(":memory:");
   db.exec(SCHEMA);
   return {
-    board: new BugBoard(async (query, ...params) => db.prepare(query).all(...params) as Record<string, SqlValue>[]),
+    board: new BugBoard(async (query, ...params) => {
+      await new Promise(resolve => setImmediate(resolve));
+      return db.prepare(query).all(...params) as Record<string, SqlValue>[];
+    }),
     db,
   };
 }
@@ -121,8 +127,14 @@ describe("The bug board (D56)", () => {
 
   it("keeps the owner's names for the owner, whose posts (made in the database) carry the badge", async () => {
     const { board, db } = newBoard();
-    for (const name of ["Sam", "s.a.m", "Admin", "Developer Tom", "spider12223"]) {
+    // "Ѕаm" is Cyrillic: letters other than A to Z could pass for the owner's, whatever they spell
+    for (const name of ["Sam", "s.a.m", "Admin", "Developer Tom", "spider12223", "Ѕаm", "Sàm", "サム", "Sam٢"]) {
       expect((await call(board, "POST", "", { body: { ...REPORT, name } })).status, name).toBe(400);
+    }
+    // spaces, punctuation and accents on A to Z stay allowed
+    for (const [i, name] of ["Ash K. (2)!", "Zoë-Lu"].entries()) {
+      const posted = await call(board, "POST", "", { body: { ...REPORT, name }, ip: `198.51.100.${i}` });
+      expect(posted.status, name).toBe(201);
     }
     const { id } = (await call(board, "POST", "", { body: REPORT })).json;
     db.prepare(
@@ -155,6 +167,47 @@ describe("The bug board (D56)", () => {
       await call(flood, "POST", "", { body: REPORT, ip: `192.0.2.${i}` });
     }
     expect((await call(flood, "POST", "", { body: REPORT, ip: "192.0.2.250" })).status).toBe(429);
+  });
+
+  it("counts only what was posted: a refused post, or a reply to no report, uses up no one's allowance", async () => {
+    const [{ max: all }] = BUG_RATES.all;
+    // a reply to a report that does not exist counts neither for its address nor for the board
+    const { board } = newBoard();
+    const nobody = { name: "x", body: "spam" };
+    for (let i = 0; i < all; i++) {
+      expect((await call(board, "POST", "/999/replies", { body: nobody, ip: `192.0.2.${i % 5}` })).status).toBe(404);
+    }
+    const made = await call(board, "POST", "", { body: REPORT });
+    expect(made.status).toBe(201);
+    const reply = { body: { name: "Brock", body: "Same here" }, ip: "192.0.2.0" };
+    expect((await call(board, "POST", `/${made.json.id}/replies`, reply)).status).toBe(201);
+
+    // a report refused because the board is busy leaves its writer's one report for later
+    const busy = newBoard().board;
+    for (let i = 0; i < all; i++) {
+      await call(busy, "POST", "", { body: REPORT, ip: `192.0.2.${i}` });
+    }
+    const late = { body: REPORT, ip: "198.51.100.9" };
+    expect((await call(busy, "POST", "", late)).json.error).toContain("busy");
+    expect((await call(busy, "POST", "", { ...late, now: NOW + 10 * 60_000 })).status).toBe(201);
+  });
+
+  it("keeps its limits against posts sent at the same moment", async () => {
+    const [{ max: all }] = BUG_RATES.all;
+    const [{ max: replies }] = BUG_RATES.reply;
+    const created = (results: { status: number }[]) => results.filter(result => result.status === 201).length;
+    const { board } = newBoard();
+    const many = (n: number, post: (i: number) => Promise<{ status: number }>) =>
+      Promise.all(Array.from({ length: n }, (_, i) => post(i)));
+
+    expect(created(await many(20, () => call(board, "POST", "", { body: REPORT })))).toBe(1);
+    const [{ id }] = (await call(board, "GET", "")).json.reports;
+    const reply = { body: { name: "Misty", body: "Me too" }, ip: "198.51.100.3" };
+    expect(created(await many(20, () => call(board, "POST", `/${id}/replies`, reply)))).toBe(replies);
+
+    const flood = newBoard().board;
+    const fromMany = (i: number) => call(flood, "POST", "", { body: REPORT, ip: `10.0.${i >> 8}.${i & 255}` });
+    expect(created(await many(all + 20, fromMany))).toBe(all);
   });
 
   it("refuses a banned address, posts from other sites, unreadable posts and logs that are too big", async () => {

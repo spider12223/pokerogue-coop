@@ -112,10 +112,17 @@ export function cleanText(raw: unknown, max: number, lines: boolean): string {
   return (characters.length > max ? characters.slice(0, max).join("") : characters.join("")).trim();
 }
 
-/** Whether a name looks like the owner's own */
+/**
+ * Whether a name looks like the owner's own. Letters and digits other than A to Z and 0 to 9 (accents aside) are refused
+ * whatever they spell: "Ѕаm" in Cyrillic passes for "Sam"
+ */
 export function isReservedName(name: string): boolean {
-  const plain = name.toLowerCase().replace(/[^a-z0-9]/g, "");
-  return RESERVED_NAMES.includes(plain) || RESERVED_PARTS.some(part => plain.includes(part));
+  const plain = name.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
+  if (/[^\P{L}a-z]|[^\P{N}0-9]/u.test(plain)) {
+    return true;
+  }
+  const letters = plain.replace(/[^a-z0-9]/g, "");
+  return RESERVED_NAMES.includes(letters) || RESERVED_PARTS.some(part => letters.includes(part));
 }
 
 export class BugBoard {
@@ -236,22 +243,33 @@ export class BugBoard {
     return (await this.sql("SELECT 1 FROM bans WHERE who = ?", who)).length > 0;
   }
 
-  /** Whether `who` is over a limit of `kind`; if not, this attempt counts towards it. Attempts older than a day go here. */
-  async overLimit(who: string, kind: RateKind, now: number): Promise<boolean> {
+  async hasReport(id: number): Promise<boolean> {
+    return (await this.sql("SELECT 1 FROM reports WHERE id = ?", id)).length > 0;
+  }
+
+  /**
+   * Count a post towards `who`'s limits of `kind`, unless it is over one. The check and the count are one statement, so posts
+   * sent at the same moment cannot all see room. Counts older than a day go here.
+   * @returns The count, to take back with {@linkcode unclaim} if the post is not written; `null`: over a limit
+   */
+  async claim(who: string, kind: RateKind, now: number): Promise<number | null> {
     await this.sql("DELETE FROM hits WHERE at < ?", now - DAY);
-    for (const { max, ms } of BUG_RATES[kind]) {
-      const [row] = await this.sql(
-        "SELECT COUNT(*) AS n FROM hits WHERE who = ? AND kind = ? AND at > ?",
-        who,
-        kind,
-        now - ms,
-      );
-      if (Number(row?.["n"] ?? 0) >= max) {
-        return true;
-      }
-    }
-    await this.sql("INSERT INTO hits (who, kind, at) VALUES (?, ?, ?)", who, kind, now);
-    return false;
+    const rates: readonly { max: number; ms: number }[] = BUG_RATES[kind];
+    const [row] = await this.sql(
+      `INSERT INTO hits (who, kind, at) SELECT ?, ?, ?
+       WHERE ${rates.map(() => "(SELECT COUNT(*) FROM hits WHERE who = ? AND kind = ? AND at > ?) < ?").join(" AND ")}
+       RETURNING rowid AS hit`,
+      who,
+      kind,
+      now,
+      ...rates.flatMap(({ max, ms }) => [who, kind, now - ms, max]),
+    );
+    return row === undefined ? null : Number(row["hit"]);
+  }
+
+  /** Take back the counts of a post that was not written */
+  async unclaim(...hits: (number | null)[]): Promise<void> {
+    await this.sql(`DELETE FROM hits WHERE rowid IN (${hits.map(() => "?").join(", ")})`, ...hits);
   }
 }
 
@@ -329,13 +347,16 @@ export async function handleBugRequest(request: Request, board: BugBoard, info: 
       if (typeof post === "string") {
         return fail(400, post);
       }
-      if (await board.overLimit(who, "report", now)) {
+      const mine = await board.claim(who, "report", now);
+      if (mine === null) {
         return fail(
           429,
           `You can send one report every ${BUG_REPORT_HOURS} hours. To add to yours, reply under it, or try again later.`,
         );
       }
-      if (await board.overLimit("*", "all", now)) {
+      if ((await board.claim("*", "all", now)) === null) {
+        // Nothing was posted: the writer keeps their report for later
+        await board.unclaim(mine);
         return fail(429, "The board is busy: please try again in a few minutes.");
       }
       return answer(201, { id: await board.addReport(post, who, now) });
@@ -344,11 +365,23 @@ export async function handleBugRequest(request: Request, board: BugBoard, info: 
     if (typeof post === "string") {
       return fail(400, post);
     }
-    if ((await board.overLimit(who, "reply", now)) || (await board.overLimit("*", "all", now))) {
-      return fail(429, "Too many replies for now: please try again later.");
+    // A reply to no report counts for nobody (a flood of them would close the board to all)
+    if (!(await board.hasReport(id as number))) {
+      return fail(404, "There is no such report.");
     }
-    const reply = await board.addReply(id as number, post, who, now);
-    return reply === null ? fail(404, "There is no such report.") : answer(201, { id: reply });
+    const mine = await board.claim(who, "reply", now);
+    const all = mine === null ? null : await board.claim("*", "all", now);
+    const reply = all === null ? null : await board.addReply(id as number, post, who, now);
+    if (reply === null) {
+      // Nothing was posted, so nothing counts (the report can go between the check above and the write)
+      if (mine !== null) {
+        await board.unclaim(mine, all);
+      }
+      return all === null
+        ? fail(429, "Too many replies for now: please try again later.")
+        : fail(404, "There is no such report.");
+    }
+    return answer(201, { id: reply });
   }
 
   headers.set("allow", "GET, POST, OPTIONS");
@@ -359,7 +392,7 @@ export async function handleBugRequest(request: Request, board: BugBoard, info: 
 function readName(raw: unknown): string | { error: string } {
   const name = cleanText(raw, BUG_NAME_MAX, false);
   if (isReservedName(name)) {
-    return { error: "That name is kept for the developer: please pick another." };
+    return { error: "That name is kept for the developer, or has letters other than A to Z: please pick another." };
   }
   return name === "" ? "Anonymous" : filterChat(name);
 }

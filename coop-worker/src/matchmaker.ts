@@ -7,6 +7,7 @@
 import { DurableObject } from "cloudflare:workers";
 import {
   CLOSE_CODE_MATCH_LOST,
+  isRoomCode,
   MATCH_PER_ADDRESS,
   MATCH_PING,
   MATCH_PONG,
@@ -14,7 +15,7 @@ import {
   MATCH_STALE_MS,
 } from "../../coop-server/src/relay-protocol.ts";
 import { ONLINE_QUEUE_KEY, reportOnline } from "./online-book.ts";
-import { ADDRESS_HEADER, type Env, isRoomCode, rejectSocket, sendControl, upgradeResponse } from "./shared.ts";
+import { ADDRESS_HEADER, type Env, rejectSocket, sendControl, upgradeResponse } from "./shared.ts";
 
 /**
  * The matchmaking queue (D37), one Durable Object for all players: the rules of `coop-server/src/matchmaker.ts`. Its sockets

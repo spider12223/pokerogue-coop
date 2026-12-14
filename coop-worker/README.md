@@ -16,7 +16,7 @@ keeps the seats, tokens and holds, and sleeps between messages (WebSocket hibern
 | `src/room.ts` | the room (`Room`, a Durable Object): create, join, rejoin, forward, holds and the idle close (alarms) |
 | `src/online.ts`, `src/online-book.ts` | the title screen's players-online count (`Online`, one Durable Object, D46): what each room and the queue say, the total |
 | `src/bug-board.ts`, `migrations/` | the bug board (D56): its public side (reports, replies, the limits) over the D1 database `pokerogue-coop-bugs`; logs and moderation are only for the database owner's login |
-| `src/shared.ts` | codes, tokens, the control-frame filter, the token bucket, the settings |
+| `src/shared.ts` | room codes, the token compare, the settings; what the Node relay does the same way (seats, the control-frame filter, the token bucket) is in `coop-server/src/relay-protocol.ts` |
 | `scripts/smoke.ts` | walks through the protocol against any relay: `node scripts/smoke.ts wss://<relay>/coop` |
 | `wrangler.toml` | the Worker, its Durable Object, and the settings (`ALLOWED_ORIGINS` first of all) |
 

@@ -6,7 +6,11 @@
 
 import { createHash, randomBytes } from "node:crypto";
 import type { IncomingMessage } from "node:http";
+import { TokenBucket } from "./relay-protocol.ts";
 import { normalizeIp } from "./untrusted.ts";
+
+/** Shared with the Worker; still taken from here by the client log */
+export { TokenBucket };
 
 /**
  * The relay's per-IP limits (DECISIONS D23). Memory only: nothing here outlives the process, and nothing keeps a message.
@@ -54,41 +58,6 @@ export const DEFAULT_LIMITS: RelayLimits = {
   maxRooms: 1000,
   idleRoomMs: 30 * 60_000,
 };
-
-/** A bucket that refills at a steady rate up to a capacity: one `take` per event */
-export class TokenBucket {
-  private tokens: number;
-  private last: number;
-  private readonly capacity: number;
-  private readonly perMs: number;
-
-  constructor(capacity: number, perMs: number, now: number) {
-    this.capacity = capacity;
-    this.perMs = perMs;
-    this.tokens = capacity;
-    this.last = now;
-  }
-
-  /**
-   * @param amount - The tokens the event costs; one that costs more than the capacity costs the capacity, so it can pass
-   * @returns Whether the event is allowed (enough tokens were left)
-   */
-  take(now: number, amount = 1): boolean {
-    this.tokens = Math.min(this.capacity, this.tokens + (now - this.last) * this.perMs);
-    this.last = now;
-    const cost = Math.min(amount, this.capacity);
-    if (this.tokens < cost) {
-      return false;
-    }
-    this.tokens -= cost;
-    return true;
-  }
-
-  /** Whether the bucket is full again, so that its owner can be forgotten */
-  idle(now: number): boolean {
-    return this.tokens + (now - this.last) * this.perMs >= this.capacity;
-  }
-}
 
 interface IpState {
   sockets: number;

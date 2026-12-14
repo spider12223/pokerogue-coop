@@ -181,7 +181,7 @@ export type CoopDecision =
   | { kind: "RETRY" }
   | { kind: "CASH_OUT" }
   | { kind: "DEBUG" }
-  | { kind: "REWARD_PICK" | "REWARD_TARGET" | "REROLL" }
+  | { kind: "REWARD_PICK" | "REROLL" }
   | { kind: "SHOP_BUY" }
   | { kind: "LEARN_MOVE" | "EVOLUTION_CANCEL"; pokemonId: number }
   | { kind: "BIOME" }
@@ -222,7 +222,6 @@ export function deciderOf(decision: CoopDecision): Seat | "either" | null {
       // the host's debug menu (D42)
       return "host";
     case "REWARD_PICK":
-    case "REWARD_TARGET":
     case "REROLL":
       // the picker of the reward screen that is open: the one started last
       if (session.rewardPickCount === 0) {

@@ -13,6 +13,7 @@ import { MoveId } from "#enums/move-id";
 import { SpeciesId } from "#enums/species-id";
 import { UiMode } from "#enums/ui-mode";
 import { VoucherType } from "#enums/voucher-type";
+import { GameOverModifierRewardPhase } from "#phases/game-over-modifier-reward-phase";
 import { advanceTo, queueTurnCommands } from "#test/helpers/coop-harness";
 import {
   attackCommand,
@@ -129,11 +130,29 @@ describe("Co-op: a Hardcore run's cash out (D55)", () => {
     const internals = handler as unknown as { blockInput: boolean; config: { options: { label: string }[] } };
     expect(internals.config.options.map(option => option.label)).toEqual(["Cash out", "Continue"]);
     await vi.waitUntil(() => !internals.blockInput, { interval: 10, timeout: 4000 });
+    // what each account save had, and which saves came before the line that tells the vouchers
+    const { gameData } = scene;
+    const saves: number[] = [];
+    const saveSystem = gameData.saveSystem.bind(gameData);
+    vi.spyOn(gameData, "saveSystem").mockImplementation(() => {
+      saves.push(gameData.voucherCounts[VoucherType.REGULAR]);
+      return saveSystem();
+    });
+    let savedBeforeLine: number[] | null = null;
+    const lineStart = GameOverModifierRewardPhase.prototype.start;
+    vi.spyOn(GameOverModifierRewardPhase.prototype, "start").mockImplementation(function (
+      this: GameOverModifierRewardPhase,
+    ) {
+      savedBeforeLine ??= [...saves];
+      lineStart.call(this);
+    });
     handler.setCursor(0);
     handler.processInput(Button.ACTION);
 
     expect(await next).toBe("PostGameOverPhase");
     expect(game.scene.gameData.voucherCounts[VoucherType.REGULAR]).toBe(vouchers + 1);
+    // saved with the account before the line waits for a press: a tab closed there keeps them (the run's file is gone)
+    expect(savedBeforeLine).toContain(vouchers + 1);
     expect(game.scene.currentBattle.waveIndex).toBe(50);
     expect(r.session.desyncMessage).toBeNull();
   });

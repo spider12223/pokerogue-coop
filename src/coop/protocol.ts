@@ -87,7 +87,6 @@ export const DECISION_KINDS = [
   "PIVOT_SWITCH",
   "SIDE_ACTION",
   "REWARD_PICK",
-  "REWARD_TARGET",
   "SHOP_BUY",
   "REROLL",
   "REWARD_LOCK",
@@ -188,7 +187,7 @@ export function isDecisionKey(value: unknown): value is DecisionKey {
  * - `RESYNC`: host to guest, sequenced (it takes a `seq`) but without a key: both clients reload the wave start in its save
  *   under its epoch (D13, D18), or stop (the third desync of a wave)
  * - `REPORT`: either way, after a stop: this client's phase trace and checkpoints for the report (D13)
- * - `BYE`: orderly leave
+ * - `BYE`: no longer sent, and ignored: only the relay says who left (a partner could end the session of all with it)
  * - `CHAT`: either way, a line of the chat box (D38), see {@linkcode ChatPayload}; outside the simulation and its epochs
  */
 export const MESSAGE_KINDS = [
@@ -523,27 +522,51 @@ export interface CoopStarter {
   ivs: number[];
 }
 
+/** The ranges of a starter's fields as the game has them; whether the species and form exist is the game's to check */
+const STARTER_LIMITS = {
+  variant: 2,
+  formIndex: 63,
+  abilityIndex: 2,
+  /** 25 natures */
+  nature: 24,
+  moves: 4,
+  /** The rename form takes 20 characters, stored base64-encoded */
+  nickname: 128,
+  /** `PokemonType.UNKNOWN` to `PokemonType.STELLAR` */
+  teraType: [-1, 18],
+  ivs: 6,
+  iv: 31,
+} as const;
+
+const intIn = (value: unknown, min: number, max: number): boolean =>
+  Number.isInteger(value) && (value as number) >= min && (value as number) <= max;
+
 export function isCoopStarter(value: unknown): value is CoopStarter {
   if (typeof value !== "object" || value === null) {
     return false;
   }
   const starter = value as Record<string, unknown>;
+  const limits = STARTER_LIMITS;
   return (
-    Number.isInteger(starter["speciesId"])
+    intIn(starter["speciesId"], 1, Number.MAX_SAFE_INTEGER)
     && typeof starter["shiny"] === "boolean"
-    && Number.isInteger(starter["variant"])
-    && Number.isInteger(starter["formIndex"])
+    && intIn(starter["variant"], 0, limits.variant)
+    && intIn(starter["formIndex"], 0, limits.formIndex)
     && (starter["female"] === undefined || typeof starter["female"] === "boolean")
-    && Number.isInteger(starter["abilityIndex"])
+    && intIn(starter["abilityIndex"], 0, limits.abilityIndex)
     && typeof starter["passive"] === "boolean"
-    && Number.isInteger(starter["nature"])
+    && intIn(starter["nature"], 0, limits.nature)
     && (starter["moveset"] === undefined
-      || (Array.isArray(starter["moveset"]) && starter["moveset"].every(move => Number.isInteger(move))))
+      || (Array.isArray(starter["moveset"])
+        && starter["moveset"].length <= limits.moves
+        && starter["moveset"].every(move => intIn(move, 0, Number.MAX_SAFE_INTEGER))))
     && typeof starter["pokerus"] === "boolean"
-    && (starter["nickname"] === undefined || typeof starter["nickname"] === "string")
-    && (starter["teraType"] === undefined || Number.isInteger(starter["teraType"]))
+    && (starter["nickname"] === undefined
+      || (typeof starter["nickname"] === "string" && starter["nickname"].length <= limits.nickname))
+    && (starter["teraType"] === undefined || intIn(starter["teraType"], ...limits.teraType))
     && Array.isArray(starter["ivs"])
-    && starter["ivs"].every(iv => Number.isInteger(iv))
+    && starter["ivs"].length === limits.ivs
+    && starter["ivs"].every(iv => intIn(iv, 0, limits.iv))
   );
 }
 

@@ -17,8 +17,6 @@ describe("OwnerMap (D7)", () => {
     expect(owners.get(30)).toBeUndefined();
     expect(owners.has(10)).toBe(true);
     expect(owners.has(30)).toBe(false);
-    expect(owners.partnerOf(10)).toBe("guest");
-    expect(owners.partnerOf(30)).toBeUndefined();
   });
 
   it("require throws for a Pokémon without an owner", () => {

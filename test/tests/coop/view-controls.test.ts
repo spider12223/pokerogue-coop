@@ -7,7 +7,6 @@
 import { settings } from "#app/global-settings-manager";
 import { battlerBox } from "#coop/cosmetic/cosmetic-tag";
 import { CoopLink } from "#coop/link/link";
-import { createLoopbackPair } from "#coop/transport/loopback";
 import { ReliableTransport } from "#coop/transport/reliable";
 import {
   boxShiftOf,
@@ -31,6 +30,7 @@ import { SettingKeyboard } from "#system/settings-keyboard";
 import { GameManager } from "#test/framework/game-manager";
 import { advanceTo } from "#test/helpers/coop-harness";
 import { type LinkedRun, openLinkedRun, pickerSkips, winWave } from "#test/helpers/coop-linked";
+import { createLoopbackPair } from "#test/helpers/loopback";
 import { MockText } from "#test/mocks/mocks-container/mock-text";
 import Phaser from "phaser";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";

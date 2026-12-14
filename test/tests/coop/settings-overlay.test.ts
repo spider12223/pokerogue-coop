@@ -14,7 +14,6 @@ import {
 } from "#coop/link/pinned-settings";
 import { type BuildIdentity, hashCanonical } from "#coop/protocol";
 import { endCoopSession, getCoopSession, isCoop, startCoopSession } from "#coop/session";
-import { createLoopbackPair } from "#coop/transport/loopback";
 import { ReliableTransport } from "#coop/transport/reliable";
 import { BattleStyle } from "#enums/battle-style";
 import { ExpNotification } from "#enums/exp-notification";
@@ -22,6 +21,7 @@ import { PlayerGender } from "#enums/player-gender";
 import { defaultSettings } from "#system/default-settings";
 import { SettingsManager } from "#system/settings-manager";
 import { GameManager } from "#test/framework/game-manager";
+import { createLoopbackPair } from "#test/helpers/loopback";
 import Phaser from "phaser";
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 

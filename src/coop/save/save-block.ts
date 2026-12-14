@@ -77,8 +77,8 @@ export interface RewardResume {
   turn: number;
 }
 
-/** The phases a reward-screen save may queue after the screen */
-const RESUME_PHASES: readonly string[] = ["SelectBiomePhase", "NewBattlePhase"];
+/** The phases that may follow a reward screen and that the reload knows how to queue again: they take no arguments */
+export const RESUMABLE_AFTER_REWARDS: ReadonlySet<string> = new Set(["SelectBiomePhase", "NewBattlePhase"]);
 
 /** @returns Whether `value` is a reward-screen save's plan (D19) */
 export function isRewardResume(value: unknown): value is RewardResume {
@@ -89,8 +89,8 @@ export function isRewardResume(value: unknown): value is RewardResume {
     && resume["at"] === "rewards"
     && typeof resume["fixedSettings"] === "boolean"
     && Array.isArray(resume["after"])
-    && resume["after"].length <= RESUME_PHASES.length
-    && resume["after"].every(name => RESUME_PHASES.includes(name as string))
+    && resume["after"].length <= RESUMABLE_AFTER_REWARDS.size
+    && resume["after"].every(name => RESUMABLE_AFTER_REWARDS.has(name as string))
     && Number.isInteger(resume["turn"])
     && (resume["turn"] as number) >= 0
   );

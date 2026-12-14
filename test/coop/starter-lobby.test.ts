@@ -101,6 +101,47 @@ describe("Co-op: a reset of the shared points (D32)", () => {
   });
 });
 
+describe("Co-op: a partner's party the game would not allow", () => {
+  /** A floor of 5 per starter; species 9999 does not exist */
+  const floorLobby = (fake: ReturnType<typeof fakeLink>): StarterLobby =>
+    new StarterLobby({
+      seat: "host",
+      link: fake.link as never,
+      sharedLimit: 15,
+      makeRunSeed: () => "seed",
+      localEvents: () => [],
+      starterFloor: starters => (starters.some(s => s.speciesId === 9999) ? null : starters.length * 5),
+    });
+
+  it("host: refuses a ready that claims less than the party can cost, and starts nothing", () => {
+    const fake = fakeLink();
+    const lobby = floorLobby(fake);
+    fake.receive({ t: "ready", starters: [STARTER, STARTER], cost: 0, snapshot: SNAPSHOT, events: [], gen: 4 });
+    expect(fake.sent).toContainEqual({ t: "reset", gen: 4 });
+    expect(lobby.partner.ready).toBe(false);
+    lobby.setReady([STARTER], 5, SNAPSHOT);
+    expect(fake.starts).toHaveLength(0);
+  });
+
+  it("host: refuses a Pokémon that does not exist, and does not show its picks", () => {
+    const fake = fakeLink();
+    const lobby = floorLobby(fake);
+    const missing = { ...STARTER, speciesId: 9999 };
+    fake.receive({ t: "picks", picks: [missing], cost: 1 });
+    expect(lobby.partner.picks).toEqual([]);
+    fake.receive({ t: "ready", starters: [missing], cost: 9, snapshot: SNAPSHOT, events: [], gen: 1 });
+    expect(fake.sent).toContainEqual({ t: "reset", gen: 1 });
+  });
+
+  it("host: takes a ready at or above the floor", () => {
+    const fake = fakeLink();
+    const lobby = floorLobby(fake);
+    fake.receive({ t: "ready", starters: [STARTER], cost: 5, snapshot: SNAPSHOT, events: [], gen: 1 });
+    lobby.setReady([STARTER], 5, SNAPSHOT);
+    expect(fake.starts).toHaveLength(1);
+  });
+});
+
 describe("Co-op: the starter select when a connection drops (D20)", () => {
   it("a drop that keeps the seat is not the end: the partner is away, and the lobby goes on when they are back", () => {
     const fake = fakeLink();

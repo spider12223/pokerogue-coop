@@ -22,17 +22,19 @@ import {
   CLOSE_CODE_ROOM_CLOSED,
   CODE_ALPHABET,
   CODE_LENGTH,
+  isControlFrame,
+  isSeat,
   MATCH_BUILD,
+  otherSeat,
   parseRouted,
   RELAY_PATH,
-  RELAY_PREFIX,
   type RelayControlMessage,
   type RelayErrorReason,
   roomSeats,
   routedFrame,
   type Seat,
 } from "./relay-protocol.ts";
-import { otherSeat, RoomRegistry } from "./room-registry.ts";
+import { RoomRegistry } from "./room-registry.ts";
 import { createStaticHandler, type StaticHandler } from "./static.ts";
 import { logField, requestUrl } from "./untrusted.ts";
 
@@ -118,25 +120,6 @@ function send(socket: WebSocket | undefined, message: RelayControlMessage): void
   if (socket && socket.readyState === OPEN) {
     socket.send(JSON.stringify(message));
   }
-}
-
-/** Whether a client frame pretends to be a relay control message. Such frames are never forwarded. */
-function isControlFrame(text: string): boolean {
-  try {
-    const parsed: unknown = JSON.parse(text);
-    return (
-      typeof parsed === "object"
-      && parsed !== null
-      && typeof (parsed as { t?: unknown }).t === "string"
-      && (parsed as { t: string }).t.startsWith(RELAY_PREFIX)
-    );
-  } catch {
-    return false;
-  }
-}
-
-function isSeat(value: string | null): value is Seat {
-  return value === "host" || value === "guest" || value === "guest2";
 }
 
 /** Refuse an upgrade before it becomes a WebSocket */
@@ -373,6 +356,9 @@ export function startRelayServer(options: RelayServerOptions): Promise<RelayServ
 
     let dropped = 0;
     socket.on("message", (data: RawData, isBinary: boolean) => {
+      if (sockets.get(code)?.[seat] !== socket) {
+        return; // replaced by a newer connection, or the room is gone: nothing this socket sends counts (as the Worker)
+      }
       if (!limiter.allowMessage(ip, frameBytes(data))) {
         // The reliable layer of the clients sends it again; a socket that keeps going is not a game
         dropped++;

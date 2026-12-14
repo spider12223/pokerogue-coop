@@ -9,17 +9,22 @@ import i18next from "i18next";
 export class RibbonModifierRewardPhase extends ModifierRewardPhase {
   public readonly phaseName = "RibbonModifierRewardPhase";
   private species: PokemonSpecies;
+  /** Co-op (D55): the reward is on the account already, saved with it; this only says so */
+  private readonly given: boolean;
 
-  constructor(modifierTypeFunc: ModifierTypeFunc, species: PokemonSpecies) {
+  constructor(modifierTypeFunc: ModifierTypeFunc, species: PokemonSpecies, given = false) {
     super(modifierTypeFunc);
 
     this.species = species;
+    this.given = given;
   }
 
   doReward(): Promise<void> {
     return new Promise<void>(resolve => {
       const newModifier = this.modifierType.newModifier();
-      globalScene.addModifier(newModifier);
+      if (!this.given) {
+        globalScene.addModifier(newModifier);
+      }
       audioManager.playSound("se/level_up_fanfare");
       globalScene.ui.setMode(UiMode.MESSAGE);
       globalScene.ui.showText(

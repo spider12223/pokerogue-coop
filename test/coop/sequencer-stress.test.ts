@@ -6,8 +6,8 @@
 
 import { type Decision, Sequencer } from "#coop/decisions/sequencer";
 import { DECISION_KINDS, type DecisionKey, type Seat } from "#coop/protocol";
-import { createLoopbackPair } from "#coop/transport/loopback";
 import { ReliableTransport } from "#coop/transport/reliable";
+import { createLoopbackPair } from "#test/helpers/loopback";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const DECISIONS = 10_000;

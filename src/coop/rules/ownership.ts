@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-import { isSeat, otherSeat, type PlayerCount, type Seat, type SeatRecord } from "#coop/protocol";
+import { isSeat, type PlayerCount, type Seat, type SeatRecord } from "#coop/protocol";
 
 /**
  * Who owns which Pokémon (DECISIONS D7): `pokemon.id -> seat`. Ownership changes only through a trade or a catch.
@@ -110,12 +110,6 @@ export class OwnerMap {
       counts[seat] = (counts[seat] ?? 0) + 1;
     }
     return counts;
-  }
-
-  /** @returns The other seat's id for a Pokémon this seat owns; `undefined` if it has no owner */
-  public partnerOf(pokemonId: number): Seat | undefined {
-    const owner = this.owners.get(pokemonId);
-    return owner === undefined ? undefined : otherSeat(owner);
   }
 
   /** Keep only the Pokémon that are still in the party (released, fused or traded-away ones are dropped). */

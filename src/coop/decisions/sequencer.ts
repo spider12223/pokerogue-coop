@@ -83,6 +83,13 @@ export type RejectReason =
   | "invalid"
   | "full";
 
+/** A refusal as {@linkcode Sequencer.onProposalRejected} tells it: whose proposal it was, so a screen reacts to its own only */
+export interface ProposalRejected {
+  key: DecisionKey;
+  reason: RejectReason;
+  author: Seat;
+}
+
 /** A proposal the host would not sequence. */
 export class ProposalRejectedError extends Error {
   readonly reason: RejectReason;
@@ -162,9 +169,6 @@ type AnyDecision = Decision<unknown>;
 interface Awaiter {
   /** Keys still expected */
   remaining: DecisionKey[];
-  collected: AnyDecision[];
-  /** `awaitAll`: resolve once every key arrived, in any order */
-  all: boolean;
   authors: readonly Seat[] | undefined;
   /** `awaitOneOf`: who may propose each key */
   keyAuthors: Map<string, readonly Seat[] | undefined> | undefined;
@@ -172,7 +176,7 @@ interface Awaiter {
   closeOnResolve: boolean;
   /** Host: when the simulation opened it, on the host's clock (a take over waits for it, D17) */
   openedAt: number;
-  resolve: (value: AnyDecision | AnyDecision[]) => void;
+  resolve: (value: AnyDecision) => void;
   reject: (error: Error) => void;
 }
 
@@ -298,7 +302,7 @@ export class Sequencer {
   private closed = false;
   private readonly desyncListeners = new Set<(error: DesyncError) => void>();
   private readonly decisionListeners = new Set<(decision: Decision) => void>();
-  private readonly rejectListeners = new Set<(info: { key: DecisionKey; reason: RejectReason }) => void>();
+  private readonly rejectListeners = new Set<(info: ProposalRejected) => void>();
 
   constructor(options: SequencerOptions) {
     this.role = options.role;
@@ -438,8 +442,8 @@ export class Sequencer {
     };
   }
 
-  /** The host refused a proposal of this client (guest) or a remote one (host). */
-  onProposalRejected(listener: (info: { key: DecisionKey; reason: RejectReason }) => void): Unsubscribe {
+  /** The host refused a proposal of this client (guest) or a remote one (host): `author` says whose it was */
+  onProposalRejected(listener: (info: ProposalRejected) => void): Unsubscribe {
     this.rejectListeners.add(listener);
     return () => {
       this.rejectListeners.delete(listener);
@@ -488,8 +492,6 @@ export class Sequencer {
     const id = keyId(key);
     const expectation: Awaiter = {
       remaining: [key],
-      collected: [],
-      all: false,
       authors,
       keyAuthors: undefined,
       closeOnResolve: false,
@@ -517,7 +519,7 @@ export class Sequencer {
     expected: DecisionKey | readonly DecisionKey[],
     options: AwaitOptions = {},
   ): Promise<Decision<P>> {
-    return this.register(expected, false, options) as Promise<Decision<P>>;
+    return this.register(expected, options) as Promise<Decision<P>>;
   }
 
   /**
@@ -533,7 +535,6 @@ export class Sequencer {
       entry =>
         this.register(
           entry.key,
-          false,
           entry.authors === undefined ? {} : { authors: entry.authors },
           undefined,
           false,
@@ -552,7 +553,6 @@ export class Sequencer {
     const keyAuthors = new Map(entries.map(entry => [keyId(entry.key), entry.authors] as const));
     return this.register(
       entries.map(entry => entry.key),
-      false,
       {},
       { keyAuthors, closeOnResolve: true },
     ) as Promise<Decision<P>>;
@@ -577,15 +577,6 @@ export class Sequencer {
     }
   }
 
-  /**
-   * Resolve once a decision for every key has been sequenced, in whatever order they come.
-   * @returns The decisions in the order of `keys`
-   */
-  async awaitAll(keys: readonly DecisionKey[], options: AwaitOptions = {}): Promise<AnyDecision[]> {
-    const collected = (await this.register(keys, true, options)) as AnyDecision[];
-    return keys.map(key => collected.find(decision => keysEqual(decision.key, key))!);
-  }
-
   /** Stop: reject whatever is still awaited and ignore further messages. */
   close(): void {
     if (this.closed) {
@@ -605,12 +596,11 @@ export class Sequencer {
 
   private register(
     expected: DecisionKey | readonly DecisionKey[],
-    all: boolean,
     options: AwaitOptions,
     window?: { keyAuthors: Map<string, readonly Seat[] | undefined>; closeOnResolve: boolean },
     /** Hand out what has come at once; `false`: the caller does when its whole window is awaited (`awaitEach`) */
     settleNow = true,
-  ): Promise<AnyDecision | AnyDecision[]> {
+  ): Promise<AnyDecision> {
     if (this.failure) {
       return Promise.reject(this.failure);
     }
@@ -633,8 +623,6 @@ export class Sequencer {
     return new Promise((resolve, reject) => {
       this.awaiters.push({
         remaining: keys,
-        collected: [],
-        all,
         authors: options.authors,
         keyAuthors: window?.keyAuthors,
         closeOnResolve: window?.closeOnResolve ?? false,
@@ -694,17 +682,11 @@ export class Sequencer {
         awaiter.remaining.findIndex(key => keysEqual(key, head.key)),
         1,
       );
-      awaiter.collected.push(head);
-      if (!awaiter.all) {
-        this.awaiters.splice(index, 1);
-        if (awaiter.closeOnResolve) {
-          this.closeKeys(awaiter.remaining);
-        }
-        awaiter.resolve(head);
-      } else if (awaiter.remaining.length === 0) {
-        this.awaiters.splice(index, 1);
-        awaiter.resolve(awaiter.collected);
+      this.awaiters.splice(index, 1);
+      if (awaiter.closeOnResolve) {
+        this.closeKeys(awaiter.remaining);
       }
+      awaiter.resolve(head);
     }
   }
 
@@ -738,14 +720,14 @@ export class Sequencer {
               kind: "REJECT",
               payload: { reason: rejection },
             });
-            this.emitRejected(message.key, rejection);
+            this.emitRejected(message.key, rejection, this.senderOf(message) ?? message.author);
           }
         }
         break;
       case "REJECT":
         if (this.role !== "host" && message.key) {
           const reason = (message.payload as { reason?: RejectReason } | null)?.reason ?? "badKey";
-          this.emitRejected(message.key, reason);
+          this.emitRejected(message.key, reason, this.role);
         }
         break;
       default:
@@ -1056,7 +1038,7 @@ export class Sequencer {
     if (envelope.author !== "host") {
       this.rejectTo(envelope.author, { key, author: "host", kind: "REJECT", payload: { reason } });
     }
-    this.emitRejected(key, reason);
+    this.emitRejected(key, reason, envelope.author);
   }
 
   private sequence(envelope: Envelope, key: DecisionKey): void {
@@ -1101,9 +1083,9 @@ export class Sequencer {
     }
   }
 
-  private emitRejected(key: DecisionKey, reason: RejectReason): void {
+  private emitRejected(key: DecisionKey, reason: RejectReason, author: Seat): void {
     for (const listener of [...this.rejectListeners]) {
-      listener({ key, reason });
+      listener({ key, reason, author });
     }
   }
 

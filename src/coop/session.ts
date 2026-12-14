@@ -141,6 +141,11 @@ export class CoopSession {
   public readonly checkpointHistory: { epoch: number; entries: Checkpoint[] }[] = [];
   /** The latest wave-start save (D19): the host's is what a resync sends; the guest's is kept in memory only */
   public waveSave: { wave: number; epoch: number; json: string } | null = null;
+  /**
+   * This player's account as it was at that save: a reload to the same save point puts it back, or what was earned since
+   * (a catch, its candy) would be earned again when the wave is played again
+   */
+  public waveAccount: { wave: number; rewards: boolean; json: string } | null = null;
   /** The reload this client must do at its next safe point (D13): the host's `RESYNC`, or the one the host issued */
   public pendingResync: ResyncMessage | null = null;
   /** The clients disagree and a reload is wanted (D13); forgotten when the epoch changes */
@@ -184,8 +189,6 @@ export class CoopSession {
   public bridgeFailed = false;
   /** The run is over (D4a): the end screen answers the partner leaving, not the session's own ending (D35) */
   public runOver = false;
-  /** This client's own account was saved in this run (D19), at a wave start: a fresh account has no saved ids until it is */
-  public accountSaved = false;
   /** When the pieces of a rejoin and a reload happened, ms since the epoch (the debug API shows them) */
   public readonly timing: Record<string, number> = {};
   /** Called with each checkpoint as it is taken: this is how a client reports it to its partner */

@@ -13,8 +13,8 @@ import {
 } from "#coop/cosmetic/cosmetic";
 import { CoopLink } from "#coop/link/link";
 import type { DecisionKey } from "#coop/protocol";
-import { createLoopbackPair } from "#coop/transport/loopback";
 import { ReliableTransport } from "#coop/transport/reliable";
+import { createLoopbackPair } from "#test/helpers/loopback";
 import { afterEach, describe, expect, it } from "vitest";
 import { FakeScheduler } from "./fake-scheduler";
 

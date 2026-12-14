@@ -27,10 +27,10 @@ import { CoopSession } from "#coop/session";
 import type { AccountSnapshot } from "#coop/sync/account-snapshot";
 import { attachCheckpointExchange } from "#coop/sync/checkpoint-exchange";
 import { FanoutTransport } from "#coop/transport/fanout";
-import { createLoopbackPair, createLoopbackRoom } from "#coop/transport/loopback";
 import { RelayError, type RelayEvent, type RelayWsTransport } from "#coop/transport/relay-ws";
 import { ReliableTransport } from "#coop/transport/reliable";
 import { RoutedHub } from "#coop/transport/routed";
+import { createLoopbackPair, createLoopbackRoom } from "#test/helpers/loopback";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { type RelayServer, startRelayServer } from "../../coop-server/src/relay-server.ts";
 
@@ -172,11 +172,15 @@ describe("CoopLink of three (D40)", () => {
     await until(() => host.present("guest2"), "the returned guest is present");
     expect(host.needsResync).toBe(true);
     expect(host.reloadWaitsForWaveStart).toBe(true);
+    // present, but nothing reaches them until the reload: the host decides for them meanwhile, at once
+    expect(host.decidesNow("guest2")).toBe(false);
+    expect(host.decidesNow("guest")).toBe(true);
     // the reload says who came back: the second guest, not the first (D40)
     expect(host.takeWhoCameBack()).toEqual(["guest2"]);
     // the reload lets them in: nothing waits any more
     host.sendResync({ epoch: 1, seq: 0, wave: 2, reason: "rejoin", save: "{}" });
     expect(host.needsResync).toBe(false);
+    expect(host.decidesNow("guest2")).toBe(true);
   });
 
   it("one chat for all three: a guest's line reaches the host and the other guest, with who said it", async () => {
@@ -198,6 +202,21 @@ describe("CoopLink of three (D40)", () => {
     ]);
     // nobody hears their own line back
     expect(atGuest).toEqual([["hello", "host"]]);
+  });
+
+  it("passes a guest's chat on at a person's pace: a flood does not push the host over the relay's limit", async () => {
+    const { host, guest, guest2 } = linksOfThree();
+    const atHost: string[] = [];
+    const atGuest2: string[] = [];
+    host.onChat(chat => atHost.push(chat.text));
+    guest2.onChat(chat => atGuest2.push(chat.text));
+    for (let i = 0; i < 50; i++) {
+      guest.sendChat(`line ${i}`);
+    }
+    await settle();
+    // the host reads them all; the other guest gets the first five, as fast as anyone types
+    expect(atHost).toHaveLength(50);
+    expect(atGuest2).toEqual(["line 0", "line 1", "line 2", "line 3", "line 4"]);
   });
 
   it("refuses a forged proposal to the guest who sent it only", async () => {
@@ -565,6 +584,26 @@ describe("CoopLink over the relay", () => {
     guest.close();
     await until(() => ends.length > 0, "the partner leaving");
     expect(["peerLeft", "peerGone", "closed"]).toContain(ends[0]);
+  });
+
+  it("ends nothing on a partner's BYE: only the relay says who left (a modified client could end everyone's game)", async () => {
+    const [a, b] = createLoopbackPair();
+    const partner = new ReliableTransport(a, { rtoMs: 40, tickMs: 10 });
+    const guest = new CoopLink({ seat: "guest", reliable: new ReliableTransport(b, { rtoMs: 40, tickMs: 10 }) });
+    const ends: string[] = [];
+    const chats: string[] = [];
+    guest.onEnd(end => ends.push(end));
+    guest.onChat(chat => chats.push(chat.text));
+    partner.send({ key: null, author: "host", kind: "BYE", payload: null });
+    partner.send({ key: null, author: "host", kind: "CHAT", payload: { text: "still here" } });
+    try {
+      // delivered in order: once the line is here, the BYE was handled before it
+      await until(() => chats.length === 1, "the chat line after the BYE");
+      expect(ends).toEqual([]);
+    } finally {
+      guest.close();
+      partner.close();
+    }
   });
 });
 

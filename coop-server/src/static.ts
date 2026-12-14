@@ -70,8 +70,6 @@ export interface StaticOptions {
 export interface StaticHandler {
   /** Answer a request for a file. Always ends the response. */
   handle(request: IncomingMessage, response: ServerResponse): Promise<void>;
-  /** Bytes of gzipped files kept in memory */
-  readonly cachedBytes: number;
   /** Files being sent right now (each holds an open file) */
   readonly downloads: number;
 }
@@ -208,9 +206,6 @@ export function createStaticHandler(options: StaticOptions): StaticHandler {
 
   return {
     handle,
-    get cachedBytes() {
-      return cachedBytes;
-    },
     get downloads() {
       return downloads;
     },

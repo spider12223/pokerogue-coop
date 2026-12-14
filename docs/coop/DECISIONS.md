@@ -129,7 +129,7 @@ In a game of three the host sequences for both guests, who apply the same decisi
   - `ref` is a number (a `pokemon.id`, or `NO_REF` = -1) or a string (a composite, below). It must be unique within the
     wave for its kind.
 - **Decision windows.** The game opens a window: the set of keys it currently expects. Sequenced decisions may resolve
-  open keys in any order (`awaitAll`, `awaitEach` for keys each awaited on its own, and `awaitOneOf` for a window where
+  open keys in any order (`awaitEach` for keys each awaited on its own, and `awaitOneOf` for a window where
   the first decision closes the others). A key outside the window throws `DesyncError`.
   - A window is opened whole, before any decision that has already come is handed to it: the host sequences a window's
     decisions in the order they come, and a client that opens the window last (its player chose last) finds them
@@ -166,7 +166,6 @@ In a game of three the host sequences for both guests, who apply the same decisi
 | `PIVOT_SWITCH` | the controller of the slot | `battle.turn` | the leaving Pokémon's id | D7 |
 | `REWARD_PICK`, `REROLL`, `REWARD_LOCK` | the picker | 0 | `"${screen}:${step}"` | D9 |
 | `SHOP_BUY`, `REWARD_TRANSFER` | either player | 0 | `"${screen}:${step}"` | D9 |
-| `REWARD_TARGET` | not used: the target travels in the payload of the pick or the buy | | | D9 |
 | `LEARN_MOVE` | the Pokémon's owner | 0 | `"${pokemonId}:${moveId}"` | D10 |
 | `EVOLUTION_CANCEL` | the Pokémon's owner | 0 | `"${pokemonId}:${targetSpeciesId}"`; the pause question after a cancel adds `":pause"` | D10 |
 | `BIOME` | the picker of the most recent reward screen | 0 | `NO_REF` (one per wave) | D10 |
@@ -391,7 +390,8 @@ In a game of three each player owns 2 of the 6 (D40).
 - **Accept:** the sequenced apply swaps the owners in the owner map (the party array does not change). Held items stay
   on their Pokémon, so they follow it.
 - **Gift** (no "want"): free, whatever the counts, as long as the giver keeps one of their own (a player with none would
-  have nothing to play). The receiver may go past 3: the cap of 3 (D10) is for catches. The receiver still accepts or
+  have nothing to play). A Pokémon an encounter takes for good (Dark Deal) is no one's from then on, so it is not
+  counted (audit 2026-12-13). The receiver may go past 3: the cap of 3 (D10) is for catches. The receiver still accepts or
   declines. A 1-for-1 trade keeps the counts.
 - **The screen:** each player's Pokémon with icon, level and HP; the deal under the lists ("You give" / "You get", arrows
   both ways for a trade, one way for a gift); the actions beside it ("Give" when nothing of the partner's is picked,
@@ -565,8 +565,14 @@ Mystery Encounters are on (D29), and `EggLapsePhase` runs (D30).
 - Solo slots are never touched; a test compares them byte for byte.
 - **Each player's account** is saved at every wave start too (`saveSystem`, as a solo run's `saveAll` saves it), so what
   the run gave it (caught Pokémon, which the starter select shows; candies, eggs, vouchers) survives a closed tab. The
-  menu's **Save and Quit** in a co-op run saves the account and then ends the session as "End session" does (D20); the
-  run itself is the wave-start save.
+  menu's **Save and Quit** in a co-op run ends the session as "End session" does (D20) and saves nothing: the run and the
+  account were saved together at the wave start, and Continue plays the wave again from there.
+- **A wave played again gives nothing twice** (audit 2026-12-13). Each client keeps a copy of its own account with each
+  of its saves (wave start, reward screen). A reload to that same save point (a resync, a rejoin, a retry) puts the
+  account back to the copy before the wave is played again, so a catch and its candy, or vouchers picked, count once. A
+  save point this client did not reach (the host's, further on) keeps the account as it is: nothing is played again. An
+  egg machine pull made during the wave goes back too (its vouchers come back). (Amended: Save and Quit saved the
+  account, which then held what the wave gave, and Continue gave it again.)
 - **A save the browser refuses (after M8, from a player's report).** A browser keeps little per site (Chrome: 5,242,880
   characters, measured; others may keep less), and a local account (about 0.5 to 0.6 million), 25 runs of history and
   the co-op log (up to 0.6 million) take a good part of it. A write that does not fit is not lost without a word:
@@ -574,8 +580,9 @@ Mystery Encounters are on (D29), and `EggLapsePhase` runs (D30).
     still sent), and the account, the host's save file or the run history is written again.
   - What still does not fit is told to the player, as a chat note (D38) once per session for the account and once for
     the host's run, and written to the co-op log. A host's save file that does not fit is removed, as before.
-  - Save and Quit says it in the message box before it leaves, on a line of this player's own (D27). The end screen
-    (D35) and the egg machine (D30) go on: a reset would end the run of both players.
+  - The account is tried again even when the co-op log had nothing left to give up: the host's save of the same wave
+    start may have made the room between the account's refusal and its retry.
+  - The end screen (D35) and the egg machine (D30) go on: a reset would end the run of both players.
 - **Host a game** over a saved run asks first: the new run's first wave replaces the slot. A wave-start save that does
   not fit in local storage removes the slot of the earlier wave (Continue would silently take the run back to it).
 - **Two players in one browser** (two tabs or windows) share one save: the site has no login, so every tab keeps the
@@ -935,6 +942,11 @@ step; the screens would not.
 
 - **Shared points:** the two parties share 15 starter points (`COOP_STARTER_POINTS` in `src/coop/protocol.ts`; a solo
   classic run has 10 for a party of six). A player may spend what the partner's party leaves (D7: up to three each).
+  - Each player reports what their own party costs (candy reductions are their account's). The host refuses a party
+    that claims less than it could ever cost (every reduction bought), or that has a Pokémon, form or move the game does
+    not have, as an overspend is refused: the player picks again. Every client refuses a starter whose IVs, nature,
+    ability, moves or name are out of the game's ranges (audit 2026-12-13: a modified client could bring three
+    legendaries for 0 points, or stop the run from starting).
 - **Shared collection:** the co-op starter select shows the Pokémon of both players, so a player whose account is new can
   pick what the partner has caught.
   - On entering the lobby each player sends a `LOBBY` `collection`: the caught species of the dex (caught and seen forms,
@@ -1166,7 +1178,8 @@ count from the host's `HELLO`.
   once (commands, prompts), and nothing is written to their account. A guest who comes back (their connection, or the page
   reloaded with its seat) shakes hands with the host again on a new channel and waits ("You join the others at the start of
   the next wave"); the reload that lets them in waits for that wave start, so the other two lose nothing of the wave they
-  are in. The host dropping pauses both guests until the host is back: its link shakes hands again with each guest who is
+  are in. Until then they count as away: the host takes over their decisions at once, as before they came back (audit
+  2026-12-13; each decision waited for the full take-over offer). The host dropping pauses both guests until the host is back: its link shakes hands again with each guest who is
   there, over its new connection, and the run is reloaded at once when they are through (amended after M8: the guests'
   channels stayed on the connection that dropped, so their handshakes never came through and both left the game). A guest's
   seat token keeps its seat (`guest2` too), so a reloaded tab of either guest takes its seat back by itself (D20).
@@ -1180,7 +1193,9 @@ count from the host's `HELLO`.
 - **End:** retry after a wipe is the host's (D4a). Play again: the host hears each guest; with both, a new game of three;
   with one, a new game of two with them; with none, "Nobody else wants to play again."
 - **Chat, marks and text:** one chat for the room: the host passes each guest's lines on to the other guest, and each line
-  shows its speaker's name in their colour (Mute stops both others' lines). The marks of what a teammate is choosing,
+  shows its speaker's name in their colour (Mute stops both others' lines). It passes them on at a person's pace (5 at
+  once, then 1 a second per guest; audit 2026-12-13): a guest flooding the chat would push the host over the relay's limit,
+  and the relay would close the host's socket. The marks of what a teammate is choosing,
   pings and emotes come from either teammate the same way (the host passes them on; the text pace does not travel between
   guests: both guests follow the host, which follows whichever guest is ahead, D27). The texts that name the partner name
   the player who acts: "Waiting for Alex and Kim…", "Kim is choosing…", "Alex took over for you", "Kim's".
@@ -1649,6 +1664,15 @@ Implementation:
   decision of the host (key `(wave, 0, CASH_OUT)`; take-over asks, D17). A cash out ends the run as a game over that is not
   a wipe (`GameOverPhase(false, wave)`), with each client giving its own player the vouchers. `COOP_PROTOCOL_VERSION`
   14; the relay does not read payloads, so it needs no deploy.
+- **Audit 2026-12-13:**
+  - The vouchers of a run's end (a cash out, the last wave, a challenge win's Premium and Voucher Plus) go on the account
+    before its save at the end, and the lines that say so only show them: the run's file is gone by then, so a tab closed
+    on such a line lost them.
+  - The Hardcore screen ends when the room does (the partner left, the room closed): every player goes back to the title,
+    told why. Before, a watcher sat on a dead screen, as the starter select's own notice was not up yet.
+  - The host's last screen goes again to a partner who comes back in a game of two (the link's change notice, as the
+    starter select's), the Start with its buffs too, until the starter lobby closes. Before, it went only in a game of
+    three, and a Start sent while the partner was away was lost.
 
 ## D56. The bug board
 
@@ -1670,7 +1694,8 @@ players, small enough for the server, in the game's look.
   full; the Worker's side of it can only list, show and post. Logs, delete, ban and the DEV-badge replies are done on the
   owner's PC through that login (the kit's `tools/bug_board.py`, or `wrangler d1 execute pokerogue-coop-bugs --remote`).
   Their posts show a DEV badge in the game's teal frame; a name that looks like theirs ("Sam", "Admin", "spider12223", ...)
-  is refused to everyone else.
+  is refused to everyone else, and so is a name with letters other than A to Z (accents aside) or digits other than 0 to
+  9, which can spell one ("Ѕаm" in Cyrillic; audit 2026-12-13).
 - **Safety:**
   - Everything is put on the page as text, never markup, and the page's content policy runs only its own script.
   - Names, titles and texts are cleaned: no invisible, control or reversing characters, at most two accent marks on a
@@ -1679,7 +1704,9 @@ players, small enough for the server, in the game's look.
   - Posting is only from the site's pages (the relay's `ALLOWED_ORIGINS`).
   - Rate limits: an address may send one report every 6 hours (Sam, 2026-12-10: against spammers; the form says so, and a
     reply under one's own report is the way to add to it), and 12 replies per 10 minutes and 60 a day. The board takes at
-    most 60 posts per 10 minutes from everyone together.
+    most 60 posts per 10 minutes from everyone together. Only what is posted counts (audit 2026-12-13): a reply to no
+    report counts for nobody, and a report the busy board refused leaves the writer's 6 hours untouched. The check and
+    the count are one statement, so posts sent at the same moment cannot all get in.
   - **Ban:** the owner bans whoever wrote a report or a reply: everything they posted goes, and their address posts
     nothing more.
   - An address is kept only as a salted hash: for the limits (forgotten after a day), with each post, and in the bans.

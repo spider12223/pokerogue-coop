@@ -27,6 +27,7 @@ import { listenForAgain } from "#coop/link/again-answer";
 import { getLocalBuildIdentity, overridesAreDefaults } from "#coop/link/build-info";
 import { openCoopChallengePick } from "#coop/link/challenge-pick";
 import { getCoopName, setCoopName } from "#coop/link/display-name";
+import { closeHardcorePick, hardcorePick } from "#coop/link/hardcore-pick";
 import { inviteLinkFor } from "#coop/link/invite";
 import {
   type CoopLink,
@@ -52,6 +53,7 @@ import {
   starterPoints,
 } from "#coop/protocol";
 import { hardcoreBuffsAtStart } from "#coop/rules/hardcore";
+import { starterFloor } from "#coop/rules/starter-floor";
 import type { CoopSlot } from "#coop/save/coop-slot";
 import { systemImportAvailable } from "#coop/save/import-account";
 import { installResync, registerBeforeReload, registerLeaveHandler } from "#coop/save/resync-run";
@@ -139,6 +141,7 @@ export function getStarterLobby(): StarterLobby | null {
 
 /** Forget the lobby: the run started, or the players left. The starter select shows this player's own Pokémon again. */
 export function closeStarterLobby(): void {
+  closeHardcorePick();
   starterLobby?.dispose();
   starterLobby = null;
   collectionExchange?.dispose();
@@ -673,8 +676,9 @@ export function showJoinCode(code: string, cancel: () => void, waiting?: string,
 
 /** What a player is told when the room is over under them: the partner ended it, or the connection could not be restored */
 function sessionOver(session: CoopSession, end: "peerGone" | "closed"): void {
-  if (session.hasEnded || session.runOver || session.stopped !== null || getStarterLobby() !== null) {
-    return; // the starter lobby and the end of the run have their own way of saying so
+  const starterSelectSays = getStarterLobby() !== null && hardcorePick() === null;
+  if (session.hasEnded || session.runOver || session.stopped !== null || starterSelectSays) {
+    return; // the starter select and the end of the run have their own way of saying so; the Hardcore screen has none
   }
   const partner = session.partnerName;
   returnToTitle(
@@ -804,6 +808,7 @@ async function enterLobby(session: CoopSession, link: CoopLink, callbacks: CoopT
     makeRunSeed: () => session.runSeed,
     localEvents: () => timedEventManager.eventsByClock(),
     runBuffs: () => hardcoreBuffsAtStart(session),
+    starterFloor,
   });
   starterLobby = lobby;
   // The starter select shows the Pokémon of both players (D32): it opens once the partner's are here

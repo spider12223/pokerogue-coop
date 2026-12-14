@@ -43,6 +43,11 @@ const INITIAL_RTO_MS = 1000;
 
 /** The longest frame the relay forwards (`maxPayload` of the relay, `MAX_FRAME_CHARS` of the worker); a longer one is dropped */
 export const MAX_FRAME_CHARS = 1_048_576;
+/**
+ * How many characters the frames held back may have together: a partner that sends big frames out of order must not grow
+ * the tab's memory to the count limit times the frame limit. An honest gap holds a few small frames, a reload's save once
+ */
+export const MAX_HELD_CHARS = 8 * MAX_FRAME_CHARS;
 
 export interface ReliableStats {
   /** Envelopes handed to {@linkcode ReliableTransport.send} */
@@ -113,6 +118,9 @@ export class ReliableTransport implements MessageTransport {
   /** Highest frame number delivered in order. */
   private deliveredN = 0;
   private readonly held = new Map<number, unknown>();
+  /** The length of each held frame, and of all of them together ({@linkcode MAX_HELD_CHARS}) */
+  private readonly heldChars = new Map<number, number>();
+  private heldCharsTotal = 0;
 
   private readonly listeners = new Set<(message: Envelope) => void>();
   /** Delivered while nobody listened: handed to the first listener. */
@@ -202,7 +210,7 @@ export class ReliableTransport implements MessageTransport {
    */
   reset(): void {
     this.unacked.clear();
-    this.held.clear();
+    this.clearHeld();
     this.early.length = 0;
     this.nextN = 1;
     this.deliveredN = 0;
@@ -243,7 +251,7 @@ export class ReliableTransport implements MessageTransport {
     this.closed = true;
     this.release();
     this.unacked.clear();
-    this.held.clear();
+    this.clearHeld();
     this.listeners.clear();
   }
 
@@ -279,7 +287,7 @@ export class ReliableTransport implements MessageTransport {
         this.stats.malformed++;
       }
     } else if (isFrameNumber(frame["n"]) && "b" in frame) {
-      this.receiveData(frame["n"], frame["b"]);
+      this.receiveData(frame["n"], frame["b"], text.length);
     } else if (!hasAck) {
       this.stats.malformed++;
     }
@@ -321,7 +329,13 @@ export class ReliableTransport implements MessageTransport {
     this.rto = Math.min(this.maxRtoMs, Math.max(this.rtoMs, this.srtt + 4 * this.rttvar));
   }
 
-  private receiveData(n: number, body: unknown): void {
+  private clearHeld(): void {
+    this.held.clear();
+    this.heldChars.clear();
+    this.heldCharsTotal = 0;
+  }
+
+  private receiveData(n: number, body: unknown, chars: number): void {
     if (n <= this.deliveredN) {
       this.stats.duplicatesDropped++;
     } else if (n === this.deliveredN + 1) {
@@ -333,12 +347,19 @@ export class ReliableTransport implements MessageTransport {
         next = this.held.get(this.deliveredN + 1)
       ) {
         this.held.delete(this.deliveredN + 1);
+        this.heldCharsTotal -= this.heldChars.get(this.deliveredN + 1) ?? 0;
+        this.heldChars.delete(this.deliveredN + 1);
         this.deliveredN++;
         this.deliver(next);
       }
     } else if (this.held.has(n)) {
       this.stats.duplicatesDropped++;
-    } else if (this.deliveredN === 0 || n > this.deliveredN + this.maxHeld || this.held.size >= this.maxHeld) {
+    } else if (
+      this.deliveredN === 0
+      || n > this.deliveredN + this.maxHeld
+      || this.held.size >= this.maxHeld
+      || this.heldCharsTotal + chars > MAX_HELD_CHARS
+    ) {
       // Not acknowledged, so an honest sender sends it again once the gap is closed: only a flood is lost. Before the first
       // frame of a numbering (a new pairing, D20) nothing is held: one ahead of it may be of the partner's old numbering,
       // still on its way, and would take the place of the new frame of that number.
@@ -346,6 +367,8 @@ export class ReliableTransport implements MessageTransport {
       this.stats.tooFarAhead++;
     } else {
       this.held.set(n, body);
+      this.heldChars.set(n, chars);
+      this.heldCharsTotal += chars;
       this.stats.heldBack++;
     }
     this.scheduleAck();

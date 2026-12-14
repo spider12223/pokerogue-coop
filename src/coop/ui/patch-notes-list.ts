@@ -28,9 +28,21 @@ export const PATCH_NOTES: readonly PatchNote[] = [
     new: [
       "Always Double Battles, for single player: turn it on in Settings > Experimental and every battle of your solo runs is a double battle, like co-op. Wild Pokémon, trainers, your rival, gym leaders and the boss waves (two of yours against the boss); a trainer who normally fights alone sends out two Pokémon at once. Mystery Encounters stay as they are. Thanks for the idea!",
     ],
+    changed: [
+      "Save and Quit in co-op no longer saves your account in the middle of a wave: Continue plays the wave again from its start, so what that wave gives is earned once.",
+      "Names on the bug board use the letters A to Z (accents are fine) and digits, so nobody can pass for the developer with look-alike letters.",
+    ],
     fixed: [
       "Tatsugiri jumping into Dondozo's mouth (Commander) no longer freezes the game.",
       "Hitting a Substitute no longer freezes the game: any move that hit the doll (for example right after someone used Substitute) froze the battle (reported on the bug board).",
+      "A catch, its candy or vouchers are no longer earned twice when a wave is played again after a reconnect, a retry or a desync.",
+      "Vouchers paid at the end of a Hardcore or Challenge run are saved right away: closing the game on the line that tells you no longer loses them.",
+      "The Hardcore setup screen no longer leaves a player stuck when the host leaves, or loses the connection just as they press Start.",
+      "In a game of three, a player who rejoins mid-wave no longer slows every decision for the others, and one player flooding the chat can no longer knock the host offline.",
+      "The host no longer hears an error sound or sees 'Too late' when a partner's late choice on the reward or trade screen is refused.",
+      "After Dark Deal, a player can no longer give away their last Pokémon.",
+      "Your account is saved even when the browser's storage was full at first.",
+      "The host now checks the partner's starters: a modified game can no longer bring Pokémon for free or ones that do not exist, or end everyone's session.",
     ],
   },
   {

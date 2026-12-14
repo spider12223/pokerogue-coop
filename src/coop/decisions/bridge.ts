@@ -150,8 +150,8 @@ function watchForTakeover<P>(
       ? {}
       : {
           waitingFor: () => [decider],
-          // The host of three takes over at once for a guest who left (D40)
-          absent: () => session.players === 3 && session.isHost && !link.present(decider),
+          // The host of three takes over at once for a guest who left, or who came back and joins at the next wave (D40)
+          absent: () => session.players === 3 && session.isHost && !link.decidesNow(decider),
         }),
     onTakeOver: () => void runTakeover().catch(error => reportBridgeError(error)),
   });

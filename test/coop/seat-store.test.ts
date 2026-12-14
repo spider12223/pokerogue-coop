@@ -11,13 +11,11 @@ import {
   clearCoopSlot,
   coopSlotKey,
   debugMenuOnRejoin,
-  firstFreeCoopFile,
   readCoopSlot,
   readCoopSlots,
   writeCoopSlot,
 } from "#coop/save/coop-slot";
 import {
-  forgetAllSeats,
   forgetSeat,
   type KeyValueStore,
   listSeats,
@@ -84,14 +82,12 @@ describe("seat tokens in local storage (D20)", () => {
     expect(listSeats(store)).toHaveLength(1);
   });
 
-  it("forgets a room, or every room", () => {
+  it("forgets a room", () => {
     const store = new MemoryStore();
     saveSeat(store, seat("AAAAAA", 1));
     saveSeat(store, seat("BBBBBB", 2));
     forgetSeat(store, "BBBBBB");
     expect(listSeats(store).map(record => record.code)).toEqual(["AAAAAA"]);
-    forgetAllSeats(store);
-    expect(newestSeat(store)).toBeNull();
   });
 
   it("leaves other keys alone and removes damaged entries", () => {
@@ -244,17 +240,11 @@ describe("the co-op slot of the host (D19)", () => {
       expect(readCoopSlots(store)).toEqual([slot, null, null, null, null]);
     });
 
-    it("reads every file in order, an empty one as null, and gives the first free one", () => {
+    it("reads every file in order, an empty one as null", () => {
       const store = new MemoryStore();
-      expect(firstFreeCoopFile(store)).toBe(1);
       writeCoopSlot(store, at(1), 1);
       writeCoopSlot(store, at(3), 3);
       expect(readCoopSlots(store).map(file => file?.wave ?? null)).toEqual([1, null, 3, null, null]);
-      expect(firstFreeCoopFile(store)).toBe(2);
-      for (const file of [2, 4, 5]) {
-        writeCoopSlot(store, at(file), file);
-      }
-      expect(firstFreeCoopFile(store)).toBeNull();
     });
 
     it("clears one file and leaves the others", () => {

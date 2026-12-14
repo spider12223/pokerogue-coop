@@ -182,6 +182,8 @@ export class CoopLink {
   private readonly context: RelinkContext | null;
   private readonly connection: LinkConnection | null;
   private readonly scheduler: Scheduler;
+  /** The host of three: how many of each guest's chat lines it may pass on to the other guest now ({@linkcode CHAT_PASS_ON}) */
+  private readonly chatPassOn = new Map<Seat, { lines: number; at: number }>();
   /** Whether the partner (in a game of three: anyone else) is connected */
   private anyonePresent = true;
   /** The relay closed this connection because another took its seat (D20) */
@@ -341,6 +343,14 @@ export class CoopLink {
       return !this.closed;
     }
     return this.players === 2 ? this.anyonePresent : (this.presence.get(seat) ?? false);
+  }
+
+  /**
+   * Whether a seat's player can decide anything now (D40): present, and not one who came back and joins with the next reload
+   * (nothing is sent to them until then), for whom the host decides at once as for one who is away
+   */
+  decidesNow(seat: Seat): boolean {
+    return this.present(seat) && !this.returned.has(seat);
   }
 
   /** A seat's player left or came back (a game of three, D40) */
@@ -749,7 +759,7 @@ export class CoopLink {
                 ? (message.from ?? message.author)
                 : (message.payload.seat ?? "host")
               : message.author;
-          if (this.players === 3 && this.seat === "host" && from !== "host") {
+          if (this.players === 3 && this.seat === "host" && from !== "host" && this.mayPassChatOn(from)) {
             // the room's chat is one for all three: the other guest hears it too
             for (const other of ["guest", "guest2"] as const) {
               if (other !== from) {
@@ -767,11 +777,10 @@ export class CoopLink {
           }
         }
         break;
-      case "BYE":
-        this.emitEnd("peerGone");
-        break;
       default:
-        break; // decisions are the sequencer's, the handshake is over
+        // decisions are the sequencer's, the handshake is over. A `BYE` from a partner ends nothing: only the relay says who
+        // left, as a modified client could end the session of all with it
+        break;
     }
   }
 
@@ -1096,12 +1105,32 @@ export class CoopLink {
     }
   }
 
+  /**
+   * The host of three passes a guest's chat on at a person's pace: one guest sending at the relay's own limit would otherwise
+   * make the host send more than the relay lets through, and the relay would close the host's socket
+   */
+  private mayPassChatOn(from: Seat): boolean {
+    const now = this.scheduler.now();
+    const bucket = this.chatPassOn.get(from) ?? { lines: CHAT_PASS_ON.burst, at: now };
+    bucket.lines = Math.min(CHAT_PASS_ON.burst, bucket.lines + (now - bucket.at) / CHAT_PASS_ON.everyMs);
+    bucket.at = now;
+    this.chatPassOn.set(from, bucket);
+    if (bucket.lines < 1) {
+      return false;
+    }
+    bucket.lines--;
+    return true;
+  }
+
   private emitEnd(end: LinkEnd): void {
     for (const listener of [...this.endListeners]) {
       listener(end);
     }
   }
 }
+
+/** How many chat lines of one guest the host of three passes on at once, and how often one more (D40) */
+const CHAT_PASS_ON = { burst: 5, everyMs: 1000 };
 
 /** The cosmetic messages a host of three passes on from one guest to the other (D40): not the pace, which is the host's */
 const PASSED_ON: ReadonlySet<string> = new Set(["intent", "cursor", "meCursor", "ping", "emote"]);

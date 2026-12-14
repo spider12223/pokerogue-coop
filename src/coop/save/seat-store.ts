@@ -85,13 +85,6 @@ export function forgetSeat(store: KeyValueStore, code: string): void {
   }
 }
 
-/** Forget every seat */
-export function forgetAllSeats(store: KeyValueStore): void {
-  for (const record of listSeats(store)) {
-    forgetSeat(store, record.code);
-  }
-}
-
 /** @returns Every well-formed seat in the store, newest first. Damaged entries are removed. */
 export function listSeats(store: KeyValueStore): SeatRecord[] {
   const records: SeatRecord[] = [];

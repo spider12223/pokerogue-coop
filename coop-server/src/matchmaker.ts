@@ -6,8 +6,7 @@
 
 import {
   CLOSE_CODE_MATCH_LOST,
-  CODE_ALPHABET,
-  CODE_LENGTH,
+  isRoomCode,
   MATCH_PING,
   MATCH_PONG,
   MATCH_QUEUE_MAX,
@@ -54,10 +53,6 @@ const PING_GAP_MS = 5000;
 /** WebSocket close codes: done, over its limit, and a frame of the wrong kind */
 const CLOSE_MATCHED = 1000;
 const CLOSE_POLICY = 1008;
-
-function isRoomCode(value: unknown): value is string {
-  return typeof value === "string" && value.length === CODE_LENGTH && [...value].every(c => CODE_ALPHABET.includes(c));
-}
 
 function isOpen(socket: MatchSocket): boolean {
   return socket.readyState === undefined || socket.readyState === 1;

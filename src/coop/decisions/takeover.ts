@@ -74,7 +74,6 @@ export function takeoverPlan(key: Pick<DecisionKey, "kind" | "ref">): TakeoverPl
       // the taker picks with the host's menu
       return ASK;
     case "REWARD_PICK":
-    case "REWARD_TARGET":
     case "REROLL":
     case "REWARD_LOCK":
     case "SHOP_BUY":

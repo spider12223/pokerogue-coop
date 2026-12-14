@@ -541,9 +541,12 @@ export class SelectModifierPhase extends BattlePhase {
     this.screen = session.rewardPickCount - 1;
     this.picker = rewardPickerOf(this.screen);
     this.takingOver = session.rewardTakeover === this.screen;
-    this.stopWatchingRejections = session.link!.sequencer.onProposalRejected(({ key, reason }) =>
-      this.onRejected(key, reason),
-    );
+    // (the host hears of its guests' refused proposals too: those are not this screen's)
+    this.stopWatchingRejections = session.link!.sequencer.onProposalRejected(({ key, reason, author }) => {
+      if (author === session.seat) {
+        this.onRejected(key, reason);
+      }
+    });
     // The markers of the last turn are over (D8, D16)
     endTurnCosmetics();
     this.resetSequenced();

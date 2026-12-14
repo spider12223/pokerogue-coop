@@ -484,8 +484,6 @@ export function checkDecisionLegal(
     case "FAINT_SWITCH":
     case "PIVOT_SWITCH":
       return checkSwitch(view, key, payload);
-    case "REWARD_TARGET":
-      return reasonOf("a decision of a kind that this version does not make");
     case "REWARD_PICK":
     case "SHOP_BUY":
     case "REROLL":

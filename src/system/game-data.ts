@@ -281,6 +281,19 @@ export class GameData {
     return promise;
   }
 
+  /** Co-op (D19): this account as it is now, for {@linkcode restoreSystemCopy} */
+  public copySystem(): string {
+    const maxIntAttrValue = 0x80000000;
+    return JSON.stringify(this.getSystemSaveData(), (_k: any, v: any) =>
+      typeof v === "bigint" ? (v <= maxIntAttrValue ? Number(v) : v.toString()) : v,
+    );
+  }
+
+  /** Co-op (D19): put the account back to a {@linkcode copySystem}, in memory only */
+  public restoreSystemCopy(copy: string): void {
+    this.initParsedSystem(GameData.parseSystemData(copy));
+  }
+
   public async saveSystem(): Promise<boolean> {
     const data = this.getSystemSaveData();
 

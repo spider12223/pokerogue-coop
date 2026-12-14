@@ -6,12 +6,12 @@
 
 import { settings } from "#app/global-settings-manager";
 import { CoopLink } from "#coop/link/link";
-import { createLoopbackPair } from "#coop/transport/loopback";
 import { ReliableTransport } from "#coop/transport/reliable";
 import { chatNote, startChat, stopChat } from "#coop/ui/chat";
 import { version } from "#package.json";
 import { defaultSettings } from "#system/default-settings";
 import { SettingsManager } from "#system/settings-manager";
+import { createLoopbackPair } from "#test/helpers/loopback";
 import { coopSettingsUiItems } from "#ui/settings-ui-items";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 

@@ -113,6 +113,12 @@ export class CoopResyncPhase extends Phase {
 
     const { phaseManager } = globalScene;
     const resume = session.resumeAt;
+    // The account as it was at that save: what this player earned since is earned again as the wave is played again. A
+    // save this client did not reach (the host's, further on) keeps the account as it is: nothing is played again
+    const account = session.waveAccount;
+    if (account !== null && account.wave === this.message.wave && account.rewards === (resume !== null)) {
+      globalScene.gameData.restoreSystemCopy(account.json);
+    }
     session.resumeAt = null;
     if (resume !== null) {
       // A reward-screen save: back to that screen and what follows it (D19)

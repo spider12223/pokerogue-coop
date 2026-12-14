@@ -30,7 +30,8 @@ import type { Unsubscribe } from "#coop/transport/transport";
  *   sends `START` with the events both have on (D33)
  *
  * No game imports. What a party costs depends on the account it is picked from (candy reductions), so each player reports
- * the cost of their own party and nobody recomputes the other's.
+ * the cost of their own party and nobody recomputes the other's; the host only refuses a cost below what the party could
+ * ever cost ({@linkcode StarterLobbyOptions.starterFloor}).
  *
  * @module
  */
@@ -56,6 +57,11 @@ export interface StarterLobbyOptions {
   localEvents(): string[];
   /** Host: a Hardcore run's buffs (D55), given with the start */
   runBuffs?(): string[];
+  /**
+   * The least a party can cost on any account (every candy reduction bought), or `null` when it has a Pokémon the game cannot
+   * start with: a modified client's party is refused, as it reports its own cost
+   */
+  starterFloor?(starters: readonly CoopStarter[]): number | null;
 }
 
 interface Confirmed {
@@ -296,15 +302,28 @@ export class StarterLobby {
     if (about === this.seat) {
       return; // this player's own party, forwarded back
     }
+    const floor = (starters: readonly CoopStarter[]): number | null =>
+      this.options.starterFloor === undefined ? 0 : this.options.starterFloor(starters);
     switch (message.t) {
       case "picks":
+        if (floor(message.picks) === null) {
+          return; // nothing the game can show
+        }
         if (state !== undefined && !state.ready) {
           state.picks = message.picks;
           state.cost = message.cost;
         }
         break;
-      case "ready":
+      case "ready": {
         if (state === undefined) {
+          return;
+        }
+        const least = floor(message.starters);
+        if (this.seat === "host" && (least === null || message.cost < least)) {
+          // Refused as an overspend is: the player picks again
+          this.options.link.sendLobby(
+            this.players === 3 ? { t: "reset", gen: message.gen, seat: about } : { t: "reset", gen: message.gen },
+          );
           return;
         }
         state.picks = message.starters;
@@ -318,6 +337,7 @@ export class StarterLobby {
           gen: message.gen,
         });
         break;
+      }
       case "unready":
         if (state === undefined) {
           return;

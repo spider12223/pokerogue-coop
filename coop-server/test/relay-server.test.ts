@@ -432,6 +432,20 @@ describe("relay server", () => {
       // The replaced connection closing must not look like the player leaving.
       await host.expectSilence(120, text => text.includes("peerLeft"));
     });
+
+    it("forwards nothing more from a connection a newer one replaced", async () => {
+      const { host, guest, code, guestToken } = await pairedRoom();
+      // The old connection does not read the relay's close yet, so it still sends, as a half-open leftover can
+      guest.socket.pause();
+      const replacement = await connect(`code=${code}&seat=guest&token=${guestToken}`);
+      await replacement.control("relay:rejoined");
+      await host.control("relay:peerBack");
+
+      guest.send("from-the-old-connection");
+      replacement.send("from-the-new-connection");
+      expect(await host.next(text => !text.startsWith('{"t":"relay:'))).toBe("from-the-new-connection");
+      await host.expectSilence(120, text => text === "from-the-old-connection");
+    });
   });
 
   describe("heartbeat", () => {

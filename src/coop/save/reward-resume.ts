@@ -5,7 +5,7 @@
  */
 
 import { globalScene } from "#app/global-scene";
-import type { RewardResume } from "#coop/save/save-block";
+import { RESUMABLE_AFTER_REWARDS, type RewardResume } from "#coop/save/save-block";
 import type { ModifierTier } from "#enums/modifier-tier";
 import type { CustomModifierSettings } from "#modifiers/modifier-type";
 
@@ -15,9 +15,6 @@ import type { CustomModifierSettings } from "#modifiers/modifier-type";
  * save says what comes after the screen, so the reload can queue it again.
  * @module
  */
-
-/** The phases that may follow a reward screen and that the reload knows how to queue again: they take no arguments */
-export const RESUMABLE_AFTER_REWARDS: ReadonlySet<string> = new Set(["SelectBiomePhase", "NewBattlePhase"]);
 
 /**
  * The plan of a reload at this reward screen, or `null` when this screen cannot be rebuilt (a reward screen of a Mystery

@@ -47,7 +47,8 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 /**
  * Each player's own account in a co-op run (DECISIONS D19, D30): what the run gives it (caught Pokémon, which the starter
  * select shows; candies, eggs, vouchers) is saved at every wave start, as a solo run's `saveAll` saves it, and not only
- * when the run ends. Save and Quit saves it too, and never writes the run into a solo slot.
+ * when the run ends. Save and Quit does not save it again (Continue plays the wave again), and never writes the run into a
+ * solo slot.
  */
 
 const ACCOUNT = accountWith({ trainerId: 333, secretId: 444 });
@@ -118,7 +119,7 @@ describe("Co-op: each player's account is saved during the run", () => {
   );
 
   it(
-    "Save and Quit saves this player's account, ends the session, and writes no solo slot",
+    "Save and Quit ends the session and writes nothing: the account was saved with the run at the wave start (D19)",
     async () => {
       const r = await start();
       const { ctx } = r;
@@ -138,7 +139,8 @@ describe("Co-op: each player's account is saved during the run", () => {
       saveAndQuit!.handler();
 
       await vi.waitUntil(() => getCoopSession() === null, { interval: 10, timeout: 4000 });
-      expect(saveSystem).toHaveBeenCalled();
+      // an account saved now would get what this wave gave a second time when Continue plays it again
+      expect(saveSystem).not.toHaveBeenCalled();
       expect(saveAll).not.toHaveBeenCalled();
     },
     5 * MINUTES,
@@ -273,6 +275,24 @@ describe("Co-op: a save the browser refuses is not lost without a word (D19)", (
   );
 
   it(
+    "the account is tried again when the room was made by the run's save of the same wave start",
+    async () => {
+      const r = await startLinked();
+      const { gameData } = r.ctx.game.scene;
+      await advanceTo(r.ctx, ["CommandPhase"]);
+      // the run's save gave the log's copy up first: nothing is left to give up when the account's retry comes
+      vi.spyOn(coopLog(), "releaseStorage").mockReturnValue(false);
+      const save = vi.spyOn(gameData, "saveSystem").mockRejectedValueOnce(storageFull()).mockResolvedValue(true);
+
+      await nextWave(r);
+
+      await vi.waitUntil(() => save.mock.calls.length >= 2, { interval: 5, timeout: 2000 });
+      expect(notSaved()).toEqual([]);
+    },
+    5 * MINUTES,
+  );
+
+  it(
     "the player is told once that their account cannot be saved, and the run goes on",
     async () => {
       const r = await startLinked("guest");
@@ -359,56 +379,6 @@ describe("Co-op: a save the browser refuses is not lost without a word (D19)", (
       expect(labels.at(-1)).toBe("Back to title");
       await toTitle;
       expect(getCoopSession()).toBeNull();
-    },
-    5 * MINUTES,
-  );
-
-  it(
-    "Save and Quit says so before it leaves, when the account cannot be saved",
-    async () => {
-      const r = await startLinked("host");
-      const { gameData, ui } = r.ctx.game.scene;
-      await advanceTo(r.ctx, ["CommandPhase"]);
-      vi.spyOn(coopLog(), "releaseStorage").mockReturnValue(false);
-      vi.spyOn(gameData, "saveSystem").mockRejectedValue(storageFull());
-      // (the test UI shows a line and calls its callback at once, prompt or not: what is checked is how it is asked for)
-      const lines: { text: string; prompt: boolean; ownLine: boolean; inSession: boolean }[] = [];
-      const showText = ui.showText.bind(ui);
-      vi.spyOn(ui, "showText").mockImplementation((text, delay, callback, callbackDelay, prompt, promptDelay) => {
-        lines.push({
-          text,
-          prompt: prompt === true,
-          ownLine: r.session.pace.isPrivate,
-          inSession: getCoopSession() !== null,
-        });
-        showText(text, delay, callback, callbackDelay, prompt, promptDelay);
-      });
-
-      await ui.setOverlayMode(UiMode.MENU);
-      const menu = ui.handlers[UiMode.MENU] as unknown as {
-        getMenuOptionsConfig(): { options: { label: string; handler: () => boolean }[] };
-      };
-      menu
-        .getMenuOptionsConfig()
-        .options.find(option => option.label === i18next.t("menuUiHandler:saveAndQuit"))!
-        .handler();
-      await vi.waitUntil(() => getCoopSession() === null, { interval: 10, timeout: 4000 });
-
-      // told in the message box (the chat box goes with the session) before the session ended, on a line that waits for
-      // the press: this player's own, so the partner's screen does not move it on (D27)
-      expect(lines).toContainEqual({
-        text: expect.stringContaining("Your account could not be saved"),
-        prompt: true,
-        ownLine: true,
-        inSession: true,
-      });
-      expect(r.session.pace.isPrivate).toBe(false);
-      // in two pages (`$`): the message box holds two lines
-      const notice = lines.find(line => line.text.includes("Your account could not be saved"))!;
-      expect(notice.text.split("$")).toEqual([
-        "Your account could not be saved: this browser's storage is full.",
-        "Your progress from this run is lost when the game closes.",
-      ]);
     },
     5 * MINUTES,
   );

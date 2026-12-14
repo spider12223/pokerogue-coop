@@ -317,6 +317,25 @@ describe("Co-op: save and resync (D13, D18, D19)", () => {
       expect(r.session.waveSave).toMatchObject({ wave: 1, epoch: 1 });
     });
 
+    it("puts this player's account back as it was at the wave start: what the wave gave is not given twice (D19)", async () => {
+      const r = await start();
+      await advanceTo(r.ctx, ["CommandPhase"]);
+      const candy = r.ctx.game.scene.gameData.starterData[SpeciesId.BULBASAUR].candyCount;
+      const vouchers = { ...r.ctx.game.scene.gameData.voucherCounts };
+      // what a catch in this wave gave, before the reload: the wave is played again, and so is the catch
+      r.ctx.game.scene.gameData.starterData[SpeciesId.BULBASAUR].candyCount += 5;
+      r.ctx.game.scene.gameData.voucherCounts[0] += 2;
+
+      await disagree(r, 0);
+      await vi.waitUntil(() => r.session.resyncs.length === 1, { interval: 5, timeout: 4000 });
+      await reload(r);
+
+      const { gameData } = r.ctx.game.scene;
+      expect(gameData.starterData[SpeciesId.BULBASAUR].candyCount).toBe(candy);
+      expect(gameData.voucherCounts).toEqual(vouchers);
+      expect(r.session.desyncMessage).toBeNull();
+    });
+
     it("reloads an endless run as endless (D39): the slot says so, and the hashes are the old ones", async () => {
       const r = await start({ scenario: { endless: true } });
       await advanceTo(r.ctx, ["CommandPhase"]);

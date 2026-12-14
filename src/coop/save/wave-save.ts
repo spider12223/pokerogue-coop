@@ -56,10 +56,14 @@ export function saveCoopWaveStart(resumeAt?: RewardResume): boolean {
   // caught Pokémon as starters, candies, eggs, vouchers) is not lost when the tab closes before the run ends. It also gives
   // a fresh account its ids at the first wave: they are drawn again at every start of the game until saved, and a saved
   // run is found again by them (D4, D21). The run itself is saved below (D19). A browser that refuses it is told about
-  // (`account-save.ts`).
-  session.accountSaved = true;
+  // (`account-save.ts`). A copy stays in memory: a reload to this save puts the account back to it (`CoopResyncPhase`).
   void saveCoopAccount();
   const data = globalScene.gameData.getSessionSaveData();
+  session.waveAccount = {
+    wave: data.waveIndex,
+    rewards: resumeAt !== undefined,
+    json: globalScene.gameData.copySystem(),
+  };
   if (resumeAt !== undefined && data.coop !== undefined) {
     // A reward-screen save (D19): a reload goes back to the screen
     data.coop.resumeAt = resumeAt;

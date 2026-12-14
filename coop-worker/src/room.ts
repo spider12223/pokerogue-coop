@@ -10,12 +10,17 @@ import {
   CLOSE_CODE_POLICY,
   CLOSE_CODE_REPLACED,
   CLOSE_CODE_ROOM_CLOSED,
+  isControlFrame,
+  isSeat,
+  newToken,
+  otherSeat,
   parseRouted,
   type RelayClosedReason,
   type RoomSeats,
   roomSeats,
   routedFrame,
   type Seat,
+  TokenBucket,
 } from "../../coop-server/src/relay-protocol.ts";
 import { reportOnline } from "./online-book.ts";
 import {
@@ -24,13 +29,8 @@ import {
   DEFAULTS,
   type Env,
   envNumber,
-  isControlFrame,
-  isSeat,
-  newToken,
-  otherSeat,
   rejectSocket,
   sendControl,
-  TokenBucket,
   tokensMatch,
   upgradeResponse,
 } from "./shared.ts";

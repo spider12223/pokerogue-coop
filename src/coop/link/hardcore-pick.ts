@@ -45,10 +45,19 @@ export interface HardcorePick {
 let pick: HardcorePick | null = null;
 /** The challenge screen's own: shows the host's screen on a watcher's */
 let showScreen: ((screen: HardcoreScreen) => void) | null = null;
+/** The host's: its last screen goes again to a player who comes back, until the starter lobby closes */
+let stopResend: (() => void) | null = null;
 
 /** @returns The Hardcore pick the challenge screen shows, if it shows one */
 export function hardcorePick(): HardcorePick | null {
   return pick;
+}
+
+/** Forget the Hardcore screen: the starter lobby closed (the run started, or the players left) */
+export function closeHardcorePick(): void {
+  stopResend?.();
+  stopResend = null;
+  pick = null;
 }
 
 /** For the challenge screen: how a watcher's screen shows the host's */
@@ -86,15 +95,17 @@ export function openHardcorePick(done: (buffs: readonly HardcoreBuff[]) => void)
       last = message;
       link?.sendLobby(message);
     };
-    // A player who comes back while the host picks sees the host's screen as it is (D20)
-    const stopPresence = link?.onPresence((_seat, present) => {
-      if (present && last !== null) {
-        link.sendLobby(last);
-      }
-    });
-    if (stopPresence !== undefined) {
-      stops.push(stopPresence);
-    }
+    // A partner who comes back sees the host's screen as it is (D20): what was sent while it was away is lost, the Start too
+    let away = false;
+    stopResend?.();
+    stopResend =
+      link?.onChange(() => {
+        const present = link.partnerPresent;
+        if (present && away && last !== null) {
+          link.sendLobby(last);
+        }
+        away = !present;
+      }) ?? null;
     pick = {
       watching: false,
       latest: null,

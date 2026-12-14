@@ -106,10 +106,13 @@ export async function saveCoopAccount(): Promise<"full" | "refused" | null> {
   } catch (refused) {
     error = refused;
   }
-  if (isStorageFull(error) && makeStorageRoom()) {
+  // Tried again even when the co-op log had nothing left to give up: the run's save of the same wave start may have made the
+  // room already, between this save's refusal and now
+  if (isStorageFull(error)) {
+    const freed = makeStorageRoom();
     try {
       await gameData.saveSystem();
-      coopLog().warn("save", "the account did not fit: the co-op log gave its copy up", { error: String(error) });
+      coopLog().warn("save", "the account did not fit at first", { error: String(error), logGaveUp: freed });
       return null;
     } catch (refused) {
       error = refused;

@@ -198,9 +198,9 @@ export class CoopTurnSyncPhase extends Phase {
       watcher => void this.takeOverCommands(participants, arrivedKeys, watcher).catch(reportBridgeError),
       {
         waitingFor: missing,
-        // The host of three takes over at once for a guest who left (D40)
+        // The host of three takes over at once for a guest who left, or who came back and joins at the next wave (D40)
         absent: () =>
-          session.players === 3 && session.isHost && missing().every(seat => session.link?.present(seat) === false),
+          session.players === 3 && session.isHost && missing().every(seat => session.link?.decidesNow(seat) === false),
       },
     );
     session.openWindow = session.openWindow.filter(open => !participants.some(part => part.key === open));

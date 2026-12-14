@@ -23,7 +23,26 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Nothing goes live without the checks made on the PC before a commit (the build itself checks no types)
+  check:
+    if: github.repository != 'pagefaultgames/pokerogue' && vars.COOP_RELAY_URL != ''
+    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # 7.0.1
+        with:
+          submodules: "recursive"
+
+      - uses: ./.github/actions/setup-deps
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Co-op tests (protocol, transports, relays)
+        run: pnpm test:coop:node
+
   build:
+    needs: check
     # Skipped until the relay's address is set
     if: github.repository != 'pagefaultgames/pokerogue' && vars.COOP_RELAY_URL != ''
     timeout-minutes: 30

@@ -6,9 +6,9 @@
 
 import type { Envelope, Seat } from "#coop/protocol";
 import { FanoutTransport } from "#coop/transport/fanout";
-import { createLoopbackRoom } from "#coop/transport/loopback";
 import { ReliableTransport } from "#coop/transport/reliable";
 import { RoutedHub } from "#coop/transport/routed";
+import { createLoopbackRoom } from "#test/helpers/loopback";
 import { describe, expect, it } from "vitest";
 
 /**

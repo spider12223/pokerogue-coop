@@ -207,7 +207,6 @@ describe("Co-op: who owns, controls and decides (D7, D9, D10)", () => {
       session.beginRewardScreen();
       const first = deciderOf({ kind: "REWARD_PICK" });
       expect(deciderOf({ kind: "REROLL" })).toBe(first);
-      expect(deciderOf({ kind: "REWARD_TARGET" })).toBe(first);
       expect(deciderOf({ kind: "BIOME" })).toBe(first);
       session.beginRewardScreen();
       expect(deciderOf({ kind: "REWARD_PICK" })).toBe(first === "host" ? "guest" : "host");

@@ -18,10 +18,10 @@ import {
   unpoolCollection,
 } from "#coop/link/shared-collection";
 import { isLobbyMessage, type LobbyMessage } from "#coop/protocol";
-import { createLoopbackPair } from "#coop/transport/loopback";
 import { ReliableTransport } from "#coop/transport/reliable";
 import { Passive } from "#enums/passive";
 import type { RibbonData } from "#system/ribbon-data";
+import { createLoopbackPair } from "#test/helpers/loopback";
 import type { DexEntry, StarterData, StarterDataEntry } from "#types/save-data";
 import { afterEach, describe, expect, it } from "vitest";
 

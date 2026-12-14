@@ -4,9 +4,9 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-import { createLoopbackRoom } from "#coop/transport/loopback";
 import { RoutedHub } from "#coop/transport/routed";
 import type { CloseInfo, RawTransport } from "#coop/transport/transport";
+import { createLoopbackRoom } from "#test/helpers/loopback";
 import { describe, expect, it } from "vitest";
 
 /**

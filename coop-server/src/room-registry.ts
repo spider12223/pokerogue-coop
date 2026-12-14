@@ -7,8 +7,16 @@
  * (AGPL-3.0-only). Seat tokens and per-seat hold expiry are new.
  */
 
-import { randomBytes, randomInt, timingSafeEqual } from "node:crypto";
-import { CODE_ALPHABET, CODE_LENGTH, DEFAULT_HOLD_MS, type RoomSeats, roomSeats, type Seat } from "./relay-protocol.ts";
+import { randomInt, timingSafeEqual } from "node:crypto";
+import {
+  CODE_ALPHABET,
+  CODE_LENGTH,
+  DEFAULT_HOLD_MS,
+  newToken,
+  type RoomSeats,
+  roomSeats,
+  type Seat,
+} from "./relay-protocol.ts";
 
 interface SeatState {
   /** Secret that proves ownership of the seat; `null` while the seat is free. */
@@ -45,14 +53,6 @@ export interface RoomRegistryOptions {
   now?: () => number;
   /** Returns a float in [0, 1). Injected for tests; defaults to a CSPRNG. */
   random?: () => number;
-}
-
-export function otherSeat(seat: Seat): Seat {
-  return seat === "host" ? "guest" : "host";
-}
-
-function newToken(): string {
-  return randomBytes(16).toString("hex");
 }
 
 function tokensMatch(a: string, b: string): boolean {

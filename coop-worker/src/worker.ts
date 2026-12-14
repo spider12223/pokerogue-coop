@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-import { MATCH_BUILD, RELAY_PATH } from "../../coop-server/src/relay-protocol.ts";
+import { isRoomCode, MATCH_BUILD, RELAY_PATH, TokenBucket } from "../../coop-server/src/relay-protocol.ts";
 import { normalizeIp } from "../../coop-server/src/untrusted.ts";
 import { BugBoard, d1Sql, handleBugRequest } from "./bug-board.ts";
 import { ONLINE_MEMO_MS, ONLINE_NAME, OnlineMemo } from "./online-book.ts";
@@ -15,10 +15,8 @@ import {
   DEFAULTS,
   type Env,
   envNumber,
-  isRoomCode,
   newRoomCode,
   rejectSocket,
-  TokenBucket,
 } from "./shared.ts";
 
 // biome-ignore lint/performance/noBarrelFile: Wrangler finds a Durable Object class among the main module's exports

@@ -132,6 +132,18 @@ describe("EpochTransport", () => {
     expect(channel.stats.droppedNewer).toBe(10);
   });
 
+  it("holds no more than 8 MB of a newer epoch's messages together: big junk is dropped before the count cap", () => {
+    const link = createManualLink();
+    const channel = new EpochTransport(link.guest);
+    channel.onMessage(() => undefined);
+    const big = { ...envelope("SEQUENCED", 5), payload: "x".repeat(1_000_000) };
+    for (let i = 0; i < 20; i++) {
+      link.guest.receive(big);
+    }
+    expect(channel.heldCount).toBe(8);
+    expect(channel.stats.droppedNewer).toBe(12);
+  });
+
   it("holds what a newer epoch sent until the epoch gets there, then hands it on in order", () => {
     const link = createManualLink();
     const channel = new EpochTransport(link.guest);

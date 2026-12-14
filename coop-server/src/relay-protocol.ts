@@ -173,3 +173,81 @@ export const DEFAULT_HOLD_MS = 60_000;
 /** The letters of a room code. No 0/O or 1/I: they look alike in the game font. */
 export const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 export const CODE_LENGTH = 6;
+
+// #region Helpers of both relays (this server and `coop-worker`), so a fix lands in both
+
+export function isSeat(value: string | null): value is Seat {
+  return value === "host" || value === "guest" || value === "guest2";
+}
+
+/** The partner's seat in a room of two */
+export function otherSeat(seat: Seat): Seat {
+  return seat === "host" ? "guest" : "host";
+}
+
+/** Whether `code` could be a room code (anything else is answered without looking for a room) */
+export function isRoomCode(code: unknown): code is string {
+  return (
+    typeof code === "string" && code.length === CODE_LENGTH && [...code].every(letter => CODE_ALPHABET.includes(letter))
+  );
+}
+
+/** A seat token: 128 random bits as hex */
+export function newToken(): string {
+  return [...crypto.getRandomValues(new Uint8Array(16))].map(byte => byte.toString(16).padStart(2, "0")).join("");
+}
+
+/** Whether a client frame pretends to be a relay control message. Such frames are never forwarded. */
+export function isControlFrame(text: string): boolean {
+  if (!text.includes(RELAY_PREFIX)) {
+    return false;
+  }
+  try {
+    const parsed: unknown = JSON.parse(text);
+    return (
+      typeof parsed === "object"
+      && parsed !== null
+      && typeof (parsed as { t?: unknown }).t === "string"
+      && (parsed as { t: string }).t.startsWith(RELAY_PREFIX)
+    );
+  } catch {
+    return false;
+  }
+}
+
+/** A bucket that refills at a steady rate up to a capacity: one `take` per event */
+export class TokenBucket {
+  private tokens: number;
+  private last: number;
+  private readonly capacity: number;
+  private readonly perMs: number;
+
+  constructor(capacity: number, perMs: number, now: number) {
+    this.capacity = capacity;
+    this.perMs = perMs;
+    this.tokens = capacity;
+    this.last = now;
+  }
+
+  /**
+   * @param amount - The tokens the event costs; one that costs more than the capacity costs the capacity, so it can pass
+   * @returns Whether the event is allowed (enough tokens were left)
+   */
+  take(now: number, amount = 1): boolean {
+    this.tokens = Math.min(this.capacity, this.tokens + (now - this.last) * this.perMs);
+    this.last = now;
+    const cost = Math.min(amount, this.capacity);
+    if (this.tokens < cost) {
+      return false;
+    }
+    this.tokens -= cost;
+    return true;
+  }
+
+  /** Whether the bucket is full again, so that its owner can be forgotten */
+  idle(now: number): boolean {
+    return this.tokens + (now - this.last) * this.perMs >= this.capacity;
+  }
+}
+
+// #endregion

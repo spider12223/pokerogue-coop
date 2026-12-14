@@ -293,6 +293,17 @@ export class GameOverPhase extends BattlePhase {
         }
       }
     }
+    // The vouchers of the end go on this player's account before it is saved: a tab closed on the lines that tell them
+    // keeps them, as the run's save file is gone already (D55). Those lines only show what was given
+    const premium = challengeWin && !firstClear;
+    // A Hardcore run pays at a cash out, or for its last wave won (D55)
+    const hardcore = isHardcoreRun()
+      ? hardcoreVouchers(hardcoreToggles(), this.isVictory ? HARDCORE_LAST_WAVE : (this.cashOutWave ?? 0))
+      : 0;
+    const { voucherCounts } = globalScene.gameData;
+    voucherCounts[VoucherType.PLUS] += this.firstRibbons.length;
+    voucherCounts[VoucherType.PREMIUM] += premium ? 1 : 0;
+    voucherCounts[VoucherType.REGULAR] += hardcore;
     void this.recordCoopRun();
     globalScene.time.delayedCall(1000, () => {
       const fadeDuration = this.isVictory ? 4000 : 2000;
@@ -309,20 +320,17 @@ export class GameOverPhase extends BattlePhase {
             globalScene.validateAchvs(ChallengeAchv, challenge);
           }
           for (const species of this.firstRibbons) {
-            globalScene.phaseManager.pushNew("RibbonModifierRewardPhase", modifierTypes.VOUCHER_PLUS, species);
+            globalScene.phaseManager.pushNew("RibbonModifierRewardPhase", modifierTypes.VOUCHER_PLUS, species, true);
           }
-          if (!firstClear) {
-            globalScene.phaseManager.pushNew("GameOverModifierRewardPhase", modifierTypes.VOUCHER_PREMIUM);
+          if (premium) {
+            globalScene.phaseManager.pushNew("GameOverModifierRewardPhase", modifierTypes.VOUCHER_PREMIUM, true);
           }
         }
-        // A Hardcore run pays at a cash out, or for its last wave won (D55): each player, on their own account
-        const vouchers = isHardcoreRun()
-          ? hardcoreVouchers(hardcoreToggles(), this.isVictory ? HARDCORE_LAST_WAVE : (this.cashOutWave ?? 0))
-          : 0;
-        if (vouchers > 0) {
+        if (hardcore > 0) {
           globalScene.phaseManager.pushNew(
             "GameOverModifierRewardPhase",
-            () => new AddVoucherModifierType(VoucherType.REGULAR, vouchers),
+            () => new AddVoucherModifierType(VoucherType.REGULAR, hardcore),
+            true,
           );
         }
         globalScene.phaseManager.pushNew("PostGameOverPhase", globalScene.sessionSlotId);

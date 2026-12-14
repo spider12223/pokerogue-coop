@@ -343,6 +343,27 @@ describe("LOBBY", () => {
     expect(isLobbyMessage({ t: "nope" })).toBe(false);
     expect(isLobbyMessage(null)).toBe(false);
   });
+
+  it("rejects a starter outside the game's ranges (a modified client)", () => {
+    const bad = [
+      { speciesId: 0 },
+      { ivs: [31, 31, 31, 31, 31, 32] },
+      { ivs: [1, 2, 3] },
+      { nature: 25 },
+      { abilityIndex: 3 },
+      { variant: 3 },
+      { formIndex: -1 },
+      { moveset: [1, 2, 3, 4, 5] },
+      { nickname: "x".repeat(129) },
+      { teraType: 19 },
+    ];
+    for (const change of bad) {
+      expect(isLobbyMessage({ t: "picks", picks: [{ ...starter, ...change }], cost: 3 }), JSON.stringify(change)).toBe(
+        false,
+      );
+    }
+    expect(isLobbyMessage({ t: "picks", picks: [{ ...starter, teraType: -1, nature: 24 }], cost: 3 })).toBe(true);
+  });
 });
 
 describe("CHECKPOINT", () => {

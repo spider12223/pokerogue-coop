@@ -1017,6 +1017,8 @@ export class BattleScene extends SceneBase {
     const partyIndex = this.party.indexOf(pokemon);
     this.party.splice(partyIndex, 1);
     if (destroy) {
+      // Co-op: a Pokémon gone for good (Dark Deal) is no one's: a gift counts what each player still has (D11)
+      getCoopSession()?.ownership.delete(pokemon.id);
       this.field.remove(pokemon, true);
       pokemon.destroy();
     }

@@ -6,8 +6,12 @@
 
 import { Battle } from "#app/battle";
 import { createCoopGameMode, getGameMode } from "#app/game-mode";
+import { closeHardcorePick, hardcorePick, openHardcorePick } from "#coop/link/hardcore-pick";
+import type { CoopLink } from "#coop/link/link";
+import type { BuildIdentity } from "#coop/protocol";
 import { hardcoreOn, hardcoreToggles } from "#coop/rules/hardcore";
 import { HARDCORE_EXTRAS } from "#coop/rules/hardcore-extras";
+import { endCoopSession, startCoopSession } from "#coop/session";
 import { coopTitleNews } from "#coop/ui/title-news";
 import { AbilityId } from "#enums/ability-id";
 import { BattleType } from "#enums/battle-type";
@@ -132,5 +136,55 @@ describe("Co-op Hardcore mode (D55)", () => {
   it("says it is new on the title screen until the end of 2026", () => {
     expect(coopTitleNews(Date.UTC(2026, 11, 6))).toBe("New: Hardcore Mode!");
     expect(coopTitleNews(Date.UTC(2027, 0, 1))).toBeNull();
+  });
+
+  it("the host's Start goes again to a partner who was away when it was pressed, until the lobby closes", () => {
+    const build: BuildIdentity = {
+      protocolVersion: 1,
+      gitSha: "a6995c571a092e762ea036589bb6f3a8fa4f5dbd",
+      dirtyHash: "clean",
+      buildMode: "test",
+      overridesHash: "00000000000000",
+    };
+    const changes: (() => void)[] = [];
+    const link = {
+      partnerPresent: true,
+      sendLobby: vi.fn(),
+      onLobby: () => () => {},
+      close: () => {},
+      onChange: (listener: () => void) => {
+        changes.push(listener);
+        return () => changes.splice(changes.indexOf(listener), 1);
+      },
+    };
+    const presence = (present: boolean): void => {
+      link.partnerPresent = present;
+      for (const listener of [...changes]) {
+        listener();
+      }
+    };
+    const session = startCoopSession({ seat: "host", runSeed: "abc", build, runMode: "hardcore" });
+    session.link = link as unknown as CoopLink;
+    // the challenge screen itself is not drawn here
+    const setMode = vi.spyOn(game.scene.ui, "setMode").mockResolvedValue();
+    try {
+      openHardcorePick(() => {});
+      presence(false);
+      hardcorePick()?.start();
+      expect(link.sendLobby).toHaveBeenCalledTimes(1);
+      presence(true);
+      expect(link.sendLobby).toHaveBeenCalledTimes(2);
+      expect(link.sendLobby).toHaveBeenLastCalledWith(expect.objectContaining({ t: "hardcore", start: true }));
+      expect(link.sendLobby.mock.lastCall?.[0].buffs).toBeDefined();
+      // the run started: the starter lobby closed, and nothing goes again
+      closeHardcorePick();
+      presence(false);
+      presence(true);
+      expect(link.sendLobby).toHaveBeenCalledTimes(2);
+    } finally {
+      setMode.mockRestore();
+      closeHardcorePick();
+      endCoopSession();
+    }
   });
 });
