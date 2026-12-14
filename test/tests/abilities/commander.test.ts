@@ -63,6 +63,24 @@ describe("Abilities - Commander", () => {
     expect(tatsugiri).toHaveFullHp();
   });
 
+  // Co-op fork: the other tests skip the animation; the Phaser 4 port's version threw, and the battle froze there
+  it("plays its animation to the end, and the battle goes on", async () => {
+    game.override.enemyMoveset(MoveId.SPLASH);
+    vi.mocked(game.scene.triggerPokemonBattleAnim).mockRestore();
+    await game.classicMode.startBattle(SpeciesId.TATSUGIRI, SpeciesId.MAGIKARP, SpeciesId.DONDOZO);
+
+    const [tatsugiri, _, dondozo] = game.scene.getPlayerParty();
+    // (the headless sprites have no frame; the animation copies Tatsugiri's)
+    Object.defineProperty(tatsugiri.getSprite(), "frame", { value: { name: "0", textureFrame: "0" } });
+
+    game.move.select(MoveId.SPLASH, 0);
+    game.doSwitchPokemon(2);
+    await game.toNextTurn();
+
+    expect(dondozo).toHaveBattlerTag(BattlerTagType.COMMANDED);
+    expect(game.scene.currentBattle.turn).toBe(2);
+  });
+
   it("should activate when a Dondozo switches in and cancel the source's move", async () => {
     game.override.enemyMoveset(MoveId.SPLASH);
 

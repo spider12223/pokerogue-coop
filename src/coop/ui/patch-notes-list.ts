@@ -24,6 +24,13 @@ export interface PatchNote {
 
 export const PATCH_NOTES: readonly PatchNote[] = [
   {
+    date: "2026-12-14",
+    new: [
+      "Always Double Battles, for single player: turn it on in Settings > Experimental and every battle of your solo runs is a double battle, like co-op. Wild Pokémon, trainers, your rival, gym leaders and the boss waves (two of yours against the boss); a trainer who normally fights alone sends out two Pokémon at once. Mystery Encounters stay as they are. Thanks for the idea!",
+    ],
+    fixed: ["Tatsugiri jumping into Dondozo's mouth (Commander) no longer freezes the game."],
+  },
+  {
     date: "2026-12-12",
     changed: [
       "The co-op server's room count now also notes the kind of run a room is for (Classic, Endless, Challenge or Hardcore), so we can see which modes you enjoy. Still nothing about who you are: no names, addresses or game data.",
