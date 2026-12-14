@@ -547,4 +547,10 @@ export const experimentalSettingsUiItems: SettingsUiItem<ExperimentalSettingsKey
     label: coopText("infiniteFusionSetting", "Infinite Fusion Sprites"),
     options: useOnOffOptions(),
   },
+  {
+    // D57: every battle of a single-player run is a double, as in co-op (src/coop/rules/solo-doubles.ts)
+    key: "alwaysDoubles",
+    label: coopText("alwaysDoublesSetting", "Always Double Battles"),
+    options: useOnOffOptions(),
+  },
 ];

@@ -1689,6 +1689,30 @@ players, small enough for the server, in the game's look.
   Worker's `/coop/bugs` (`coop-worker/src/bug-board.ts`). It first shipped as a Durable Object with a key-protected
   developer side (`Bugs`, migration `v4`); that went the same day (`v5` deletes it, its one report copied over).
 
+## D57. Always Double Battles (single player)
+
+A player asked (2026-12-14) for "just a doubles mode" in single player, "for trainer battles, rival battles and wild
+Pokémon just like coop". Sam: "The single player for everything, make it in the experimental tabs."
+
+- **The setting:** Settings > Experimental > **Always Double Battles** (`settings.experimental.alwaysDoubles`), off at
+  first (D53). It is read when a battle is made, so it takes effect from the next battle, in every mode (Classic,
+  Endless, Challenge, Daily).
+- **What it does:** the forced doubles of co-op (D6), through the same places, for a single-player run:
+  - every wild and trainer battle is a double, the fixed ones too (the rival, gym leaders, the Elite Four, the evil
+    teams' bosses);
+  - a trainer uses its `DOUBLE` variant where its config has a usable one; one without fights as it is, its first two
+    Pokémon out at once (a trainer with a single Pokémon: two of ours against one);
+  - the boss waves (the classic finale, endless's every 50th wave, the daily's last wave) are two of ours against the
+    one boss; a wild boss on another wave ending in 0 comes as two bosses, as in co-op;
+  - a trainer with no reserve left for a second replacement leaves the slot empty (the guards of D6).
+- **Not changed:** a Mystery Encounter keeps its own shape (co-op's doubled encounters, D29, rest on co-op's own code). A
+  saved battle loads as the setting says now.
+- **Co-op:** the setting changes nothing there (every battle is a double already), and a co-op client never reads it
+  (`soloDoublesOn()` is false in a co-op session), so a partner's setting can never make the two games differ.
+- **Code:** `src/coop/rules/solo-doubles.ts`; the branches beside co-op's in `BattleScene.checkIsDouble`,
+  `handleFixedBattle`, `generateNewBattleTrainer`, `Battle` (one boss), `getRandomTrainerFunc` (grunts),
+  `Trainer.getNextSummonIndex` and `SwitchSummonPhase`. Tests: `test/tests/coop/solo-doubles.test.ts`.
+
 ## See also
 
 - [HOW-TO-PLAY.md](HOW-TO-PLAY.md): co-op for players.

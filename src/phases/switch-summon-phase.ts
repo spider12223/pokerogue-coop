@@ -2,6 +2,7 @@ import { applyAbAttrs } from "#abilities/apply-ab-attrs";
 import { audioManager } from "#app/global-audio-manager";
 import { globalScene } from "#app/global-scene";
 import { getPokemonNameWithAffix } from "#app/messages";
+import { soloDoublesOn } from "#coop/rules/solo-doubles";
 import { isCoop } from "#coop/session";
 import { SubstituteTag } from "#data/battler-tags";
 import { allMoves } from "#data/data-lists";
@@ -130,8 +131,9 @@ export class SwitchSummonPhase extends SummonPhase {
     const switchedInPokemon: Pokemon | undefined = party[this.slotIndex];
     this.lastPokemon = this.getPokemon();
 
-    // Co-op (D6): nobody to send out (see `Trainer.getNextSummonIndex`): the slot stays empty, two against one
-    if (isCoop() && !switchedInPokemon) {
+    // Co-op (D6), Always Double Battles (D57): nobody to send out (see `Trainer.getNextSummonIndex`): the slot stays
+    // empty, two against one
+    if ((isCoop() || soloDoublesOn()) && !switchedInPokemon) {
       this.end();
       return;
     }

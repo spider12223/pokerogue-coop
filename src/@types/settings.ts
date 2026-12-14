@@ -40,6 +40,8 @@ export interface UserFacingSettings {
 export interface ExperimentalSettings {
   /** Fused Pokémon drawn with their Infinite Fusion sprite, from the player's own copy of that game (D52) */
   infiniteFusionSprites: boolean;
+  /** Every battle of a single-player run is a double, as in co-op (D57) */
+  alwaysDoubles: boolean;
 }
 
 export interface GeneralSettings {

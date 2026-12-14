@@ -41,6 +41,7 @@ import { retryFailedDownloads } from "#coop/diagnostics/load-retry";
 import { arrangeCoopParty } from "#coop/rules/arrange";
 import { withCoopDoubleVariant } from "#coop/rules/doubles";
 import { hardcoreOn } from "#coop/rules/hardcore";
+import { soloDoublesOn } from "#coop/rules/solo-doubles";
 import { noteTrainerMet } from "#coop/rules/trainer-variety";
 import { getCoopSession } from "#coop/session";
 import { coopFieldZoom } from "#coop/ui/field-zoom";
@@ -1449,8 +1450,8 @@ export class BattleScene extends SceneBase {
     this.executeWithSeedOffset(
       () => {
         trainer = battleConfig.getTrainer();
-        // Co-op (D6): a trainer that has a double variant uses it
-        if (this.gameMode.isCoop) {
+        // Co-op (D6), Always Double Battles (D57): a trainer that has a double variant uses it
+        if (this.gameMode.isCoop || soloDoublesOn()) {
           trainer = withCoopDoubleVariant(trainer);
         }
       },
@@ -1535,8 +1536,9 @@ export class BattleScene extends SceneBase {
     ) {
       doubleTrainer = false;
     } else {
-      // Co-op: a trainer that has a double variant always uses it
-      doubleTrainer = this.gameMode.isCoop || randSeedInt(this.getDoubleBattleChance(waveIndex)) === 0;
+      // Co-op, Always Double Battles (D57): a trainer that has a double variant always uses it
+      doubleTrainer =
+        this.gameMode.isCoop || soloDoublesOn() || randSeedInt(this.getDoubleBattleChance(waveIndex)) === 0;
     }
 
     const overrideVariant = doubleTrainer
@@ -1561,6 +1563,10 @@ export class BattleScene extends SceneBase {
 
     // Co-op (D6): every battle is a double. The classic finale too: its enemy side stays one Pokémon (see `Battle`).
     if (this.gameMode.isCoop) {
+      return true;
+    }
+    // Always Double Battles (D57): a single-player run likewise, the boss waves too; a Mystery Encounter keeps its own shape
+    if (soloDoublesOn() && battleType !== BattleType.MYSTERY_ENCOUNTER) {
       return true;
     }
 

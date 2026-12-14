@@ -114,6 +114,7 @@ const defaultCoopSettings: CoopSettings = {
 /** Co-op fork (D53): everything in the Experimental tab starts off */
 const defaultExperimentalSettings: ExperimentalSettings = {
   infiniteFusionSprites: false,
+  alwaysDoubles: false,
 };
 
 export const defaultSettings: UserFacingSettings = {

@@ -3,6 +3,7 @@ import type { GameMode } from "#app/game-mode";
 import { globalScene } from "#app/global-scene";
 import { settings } from "#app/global-settings-manager";
 import { ENEMY_LEVEL_BONUS, hardcoreOn } from "#coop/rules/hardcore";
+import { soloDoublesOn } from "#coop/rules/solo-doubles";
 import { getCoopSession } from "#coop/session";
 import { currentSeedBlockId, simRandInt } from "#coop/sync/sim-rng";
 import { isDailyFinalBoss } from "#data/daily-seed-utils";
@@ -123,10 +124,13 @@ export class Battle {
     this.mysteryEncounterType = mysteryEncounterType;
     this.double = double;
 
-    // Co-op (D6, D39): the classic finale and endless's boss waves are double battles against their one boss, two of ours
-    // against one of it
-    const oneBoss = this.isClassicFinalBoss || gameMode.isEndlessBoss(waveIndex);
-    const wildEnemyCount = double && !(gameMode.isCoop && oneBoss) ? 2 : 1;
+    // Co-op (D6, D39) and Always Double Battles (D57): the classic finale, endless's boss waves and the daily's last wave
+    // are double battles against their one boss, two of ours against one of it (co-op has no daily)
+    const oneBoss =
+      this.isClassicFinalBoss
+      || gameMode.isEndlessBoss(waveIndex)
+      || (gameMode.isDaily && gameMode.isWaveFinal(waveIndex));
+    const wildEnemyCount = double && !((gameMode.isCoop || soloDoublesOn()) && oneBoss) ? 2 : 1;
     this.enemyLevels =
       battleType === BattleType.TRAINER
         ? trainer?.getPartyLevels(this.waveIndex)
@@ -634,10 +638,10 @@ export function getRandomTrainerFunc(
     const isEvilTeamGrunt = evilTeamGrunts.includes(choice);
 
     if (trainerConfigs[choice].hasDouble && isEvilTeamGrunt) {
-      // Co-op (D6): always the double variant
+      // Co-op (D6), Always Double Battles (D57): always the double variant
       return new Trainer(
         choice,
-        globalScene.gameMode.isCoop || simRandInt("gruntDouble", currentSeedBlockId(), 3) === 0
+        globalScene.gameMode.isCoop || soloDoublesOn() || simRandInt("gruntDouble", currentSeedBlockId(), 3) === 0
           ? TrainerVariant.DOUBLE
           : trainerGender,
       );

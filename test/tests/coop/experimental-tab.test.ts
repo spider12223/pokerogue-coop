@@ -25,9 +25,9 @@ describe("Settings: the Experimental tab (D53)", () => {
     game = new GameManager(phaserGame);
   });
 
-  it("holds Infinite Fusion Sprites alone, off at first", () => {
-    expect(experimentalSettingsUiItems.map(item => item.key)).toEqual(["infiniteFusionSprites"]);
-    expect(defaultSettings.experimental).toEqual({ infiniteFusionSprites: false });
+  it("holds Infinite Fusion Sprites and Always Double Battles, both off at first", () => {
+    expect(experimentalSettingsUiItems.map(item => item.key)).toEqual(["infiniteFusionSprites", "alwaysDoubles"]);
+    expect(defaultSettings.experimental).toEqual({ infiniteFusionSprites: false, alwaysDoubles: false });
   });
 
   it("is reached and left with the next and previous tab buttons, from the Co-op tab too", async () => {

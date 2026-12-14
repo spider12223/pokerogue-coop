@@ -98,7 +98,7 @@ account server). In PowerShell: `$env:VITE_BYPASS_LOGIN="1"; $env:VITE_SOURCE_UR
 | `docs/coop/` | how to play, hosting, design, architecture |
 
 Everything else is upstream PokéRogue. Co-op code paths are gated by `isCoop()`, so a single-player game runs the upstream
-code.
+code, apart from what a player turns on in Settings > Experimental (Always Double Battles, D57).
 
 ## Credits
 

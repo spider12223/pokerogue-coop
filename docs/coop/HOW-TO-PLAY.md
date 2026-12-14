@@ -246,6 +246,12 @@ and Edge remember the folder (after a restart they ask once, on your first key p
 turn the option on again each visit. With the Windows pack, the game finds Infinite Fusion by itself when it is in
 your Downloads, Desktop or Documents, or next to the pack's folder: no folder to pick.
 
+**Always Double Battles:** for single player. Turn on **Menu > Settings > Experimental > Always Double Battles** and
+every battle of your solo runs is a double battle, as in co-op: wild Pokémon, trainers, your rival, gym leaders and the
+boss waves (two of yours against the boss). A trainer who normally fights alone sends out two Pokémon at once. Mystery
+Encounters stay as they are. It works in every mode, takes effect from the next battle, and changes nothing in co-op,
+where every battle is a double anyway.
+
 **The chat** is there in every co-op game. Swear words and links are hidden, for both of you, and **Mute** in the chat
 hides your partner's messages. Drag the chat by its title bar or its button to put it anywhere on the screen (your browser
 remembers the spot); double-click the title bar to put it back. A message that arrives while the chat is closed shows under the Chat button for a few
