@@ -23,6 +23,8 @@
   --blue-shadow: #006090;
   --pink: #f89890;
   --pink-shadow: #984038;
+  --green: #90e090;
+  --green-shadow: #387838;
   --field: #251f2b;
   --line: #5a4d66;
 }
@@ -240,6 +242,20 @@ a:focus-visible {
   text-shadow: 2px 2px 0 var(--blue-shadow);
   font-size: 0.8em;
   line-height: 1.1;
+}
+
+/* The developer's Fixed mark (D56) */
+.fixed {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 0 4px;
+  border: 2px solid currentColor;
+  color: var(--green);
+  text-shadow: 2px 2px 0 var(--green-shadow);
+  font-size: 0.6em;
+  line-height: 1.1;
+  vertical-align: middle;
+  white-space: nowrap;
 }
 
 .text {

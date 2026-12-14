@@ -32,6 +32,8 @@ interface Summary {
   excerpt: string;
   dev: boolean;
   replies: number;
+  /** When the developer marked it fixed, or `null` */
+  fixed?: number | null;
 }
 
 interface Thread {
@@ -93,6 +95,11 @@ function when(at: number): HTMLTimeElement {
         : format.format(-Math.round(minutes / (60 * 24)), "day");
   const date = new Date(at);
   return el("time", { dateTime: date.toISOString(), title: date.toLocaleString(), textContent: text });
+}
+
+/** The developer marked the report fixed (only their private tool can) */
+function fixedMark(fixed: number | null | undefined): HTMLElement | false {
+  return typeof fixed === "number" && el("span", { className: "fixed", textContent: "✓ Fixed" });
 }
 
 /** Who wrote it; the developer's badge comes from the board, not from the name */
@@ -166,7 +173,7 @@ async function showList(): Promise<void> {
             el(
               "a",
               { href: `#/${report.id}`, className: "report" },
-              el("span", { className: "title", textContent: report.title }),
+              el("span", { className: "title" }, report.title, fixedMark(report.fixed)),
               el("span", { className: "excerpt", textContent: report.excerpt }),
               el(
                 "span",
@@ -302,7 +309,7 @@ async function showThread(id: number): Promise<void> {
     el(
       "article",
       { className: "window" },
-      el("h1", { textContent: report.title }),
+      el("h1", {}, report.title, fixedMark(report.fixed)),
       el("p", { className: "meta" }, author(report.name, report.dev), " · ", when(report.at), ` · #${report.id}`),
       el("p", { className: "text", textContent: report.body }),
     ),

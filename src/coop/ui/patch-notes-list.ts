@@ -31,10 +31,12 @@ export const PATCH_NOTES: readonly PatchNote[] = [
     changed: [
       "Save and Quit in co-op no longer saves your account in the middle of a wave: Continue plays the wave again from its start, so what that wave gives is earned once.",
       "Names on the bug board use the letters A to Z (accents are fine) and digits, so nobody can pass for the developer with look-alike letters.",
+      "The bug board shows a green Fixed mark on reports the developer has fixed.",
     ],
     fixed: [
       "Tatsugiri jumping into Dondozo's mouth (Commander) no longer freezes the game.",
       "Hitting a Substitute no longer freezes the game: any move that hit the doll (for example right after someone used Substitute) froze the battle (reported on the bug board).",
+      "The reward screen no longer freezes or goes black when you move up or down from the Trade button (with a controller or the keyboard; reported on the bug board).",
       "A catch, its candy or vouchers are no longer earned twice when a wave is played again after a reconnect, a retry or a desync.",
       "Vouchers paid at the end of a Hardcore or Challenge run are saved right away: closing the game on the line that tells you no longer loses them.",
       "The Hardcore setup screen no longer leaves a player stuck when the host leaves, or loses the connection just as they press Start.",

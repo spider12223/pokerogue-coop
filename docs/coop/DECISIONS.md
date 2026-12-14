@@ -1709,6 +1709,9 @@ players, small enough for the server, in the game's look.
     the count are one statement, so posts sent at the same moment cannot all get in.
   - **Ban:** the owner bans whoever wrote a report or a reply: everything they posted goes, and their address posts
     nothing more.
+- **Fixed mark** (Sam, 2026-12-14: "check off each one"): the owner marks a report fixed with the private tool
+  (`tools/bug_board.py fix ID`, `unfix ID`); the board shows "✓ Fixed" beside its title, in the list and on the report.
+  The mark is a column of the database (`reports.fixed`, migration `0002_fixed.sql`); nothing on the web sets it.
   - An address is kept only as a salted hash: for the limits (forgotten after a day), with each post, and in the bans.
     None of it is ever shown.
   - Logs are kept 60 days, and only the newest 500.

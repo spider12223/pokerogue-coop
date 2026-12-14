@@ -812,6 +812,10 @@ export class ModifierSelectUiHandler extends AwaitableUiHandler {
       if (rowCursor === this.shopOptionsRows.length + 1 && lastRowCursor === 0 && this.cursor === 3) {
         newCursor = 0;
       }
+      // A button past the 3 the scaling counts (co-op's Trade) would land past the row's end: the row's last item instead
+      if (rowCursor > 0) {
+        newCursor = Math.min(newCursor, Math.max(this.getRowItems(rowCursor) - 1, 0));
+      }
       this.cursor = -1;
       this.setCursor(newCursor);
       return true;

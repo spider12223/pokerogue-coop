@@ -22,7 +22,9 @@ const REPORT = {
   body: "I threw a ball and the screen went black.",
   log: LOG,
 };
-const SCHEMA = readFileSync(new URL("../migrations/0001_bug_board.sql", import.meta.url), "utf8");
+const SCHEMA = ["0001_bug_board.sql", "0002_fixed.sql"]
+  .map(file => readFileSync(new URL(`../migrations/${file}`, import.meta.url), "utf8"))
+  .join("\n");
 
 /**
  * A board over its own database, as D1's, with the migration applied; `db` is the owner's own view of it. Each statement
@@ -91,6 +93,23 @@ describe("The bug board (D56)", () => {
     expect(shown).not.toContain("the game did something");
     expect(shown).not.toMatch(/who|"log"|203\.0\.113/);
     expect(db.prepare("SELECT log FROM reports WHERE id = ?").get(id)).toEqual({ log: LOG });
+  });
+
+  it("shows the owner's Fixed mark, which only the database sets", async () => {
+    const { board, db } = newBoard();
+    const { id } = (await call(board, "POST", "", { body: REPORT })).json;
+    expect((await call(board, "GET", "")).json.reports[0].fixed).toBeNull();
+    // the owner's private tool (`tools/bug_board.py fix`)
+    db.prepare("UPDATE reports SET fixed = ? WHERE id = ?").run(1_765_700_000_000, id);
+    expect((await call(board, "GET", "")).json.reports[0].fixed).toBe(1_765_700_000_000);
+    expect((await call(board, "GET", `/${id}`)).json.report.fixed).toBe(1_765_700_000_000);
+    // nothing over the web sets it
+    for (const method of ["POST", "PUT", "PATCH"]) {
+      expect((await call(board, method, `/${id}/fixed`, { body: { fixed: false } })).status).toBeGreaterThanOrEqual(
+        400,
+      );
+    }
+    expect((await call(board, "GET", `/${id}`)).json.report.fixed).toBe(1_765_700_000_000);
   });
 
   it("has no way in over the web to a log, a delete or a ban, whatever the request carries", async () => {

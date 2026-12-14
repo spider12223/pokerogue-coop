@@ -157,6 +157,29 @@ describe("Co-op: trading (D11)", () => {
       expect(r.session.desyncMessage).toBeNull();
     });
 
+    it("Up and Down from the Trade button land on an item of the next row (a controller's black screen, bug board #8)", async () => {
+      const r = await start();
+      expect(await winWave(r)).toBe(true);
+      const { ui } = r.ctx.game.scene;
+      await vi.waitUntil(() => ui.mode === UiMode.MODIFIER_SELECT, { interval: 5, timeout: 4000 });
+      const handler = ui.handlers[UiMode.MODIFIER_SELECT] as unknown as {
+        rowCursor: number;
+        options: unknown[];
+        shopOptionsRows: unknown[][];
+        setRowCursor(row: number): boolean;
+        setCursor(cursor: number): boolean;
+        getCursor(): number;
+      };
+      // Up goes to the rewards' row (1), Down wraps to the top shop row
+      for (const row of [1, handler.shopOptionsRows.length + 1]) {
+        handler.setRowCursor(0);
+        handler.setCursor(4); // Trade
+        expect(() => handler.setRowCursor(row)).not.toThrow();
+        const items = row === 1 ? handler.options : handler.shopOptionsRows.at(-(row - 1))!;
+        expect(handler.getCursor()).toBeLessThan(items.length);
+      }
+    });
+
     it("has no trade phase when nobody asked", async () => {
       const r = await start();
       expect(await winWave(r)).toBe(true);

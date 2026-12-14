@@ -62,6 +62,8 @@ export interface ReportSummary {
   /** Written by the owner */
   dev: boolean;
   replies: number;
+  /** When the owner marked it fixed (`tools/bug_board.py fix`), or `null` while it is open */
+  fixed: number | null;
 }
 
 export interface Report extends Omit<ReportSummary, "excerpt"> {
@@ -74,6 +76,11 @@ export interface Reply {
   name: string;
   body: string;
   dev: boolean;
+}
+
+/** A report row's fixed mark: its time, or `null` */
+function fixedOf(row: Record<string, SqlValue>): number | null {
+  return row["fixed"] === null || row["fixed"] === undefined ? null : Number(row["fixed"]);
 }
 
 /** A D1 database as the board's `Sql` */
@@ -146,7 +153,7 @@ export class BugBoard {
   /** The newest reports first, `BUG_PAGE` at a time; `before`: the reports older than that one */
   async list(before: number | null): Promise<{ reports: ReportSummary[]; more: boolean }> {
     const rows = await this.sql(
-      `SELECT id, at, name, title, substr(body, 1, 160) AS excerpt, dev, replies
+      `SELECT id, at, name, title, substr(body, 1, 160) AS excerpt, dev, replies, fixed
        FROM reports WHERE id < ? ORDER BY id DESC LIMIT ?`,
       before ?? Number.MAX_SAFE_INTEGER,
       BUG_PAGE + 1,
@@ -160,6 +167,7 @@ export class BugBoard {
         excerpt: String(row["excerpt"]),
         dev: row["dev"] === 1,
         replies: Number(row["replies"]),
+        fixed: fixedOf(row),
       })),
       more: rows.length > BUG_PAGE,
     };
@@ -167,7 +175,7 @@ export class BugBoard {
 
   /** A report and its replies, oldest reply first; `null`: no such report */
   async thread(id: number): Promise<{ report: Report; replies: Reply[] } | null> {
-    const [row] = await this.sql("SELECT id, at, name, title, body, dev, replies FROM reports WHERE id = ?", id);
+    const [row] = await this.sql("SELECT id, at, name, title, body, dev, replies, fixed FROM reports WHERE id = ?", id);
     if (row === undefined) {
       return null;
     }
@@ -181,6 +189,7 @@ export class BugBoard {
         body: String(row["body"]),
         dev: row["dev"] === 1,
         replies: Number(row["replies"]),
+        fixed: fixedOf(row),
       },
       replies: replies.map(reply => ({
         id: Number(reply["id"]),
