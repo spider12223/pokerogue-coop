@@ -28,7 +28,10 @@ export const PATCH_NOTES: readonly PatchNote[] = [
     new: [
       "Always Double Battles, for single player: turn it on in Settings > Experimental and every battle of your solo runs is a double battle, like co-op. Wild Pokémon, trainers, your rival, gym leaders and the boss waves (two of yours against the boss); a trainer who normally fights alone sends out two Pokémon at once. Mystery Encounters stay as they are. Thanks for the idea!",
     ],
-    fixed: ["Tatsugiri jumping into Dondozo's mouth (Commander) no longer freezes the game."],
+    fixed: [
+      "Tatsugiri jumping into Dondozo's mouth (Commander) no longer freezes the game.",
+      "Hitting a Substitute no longer freezes the game: any move that hit the doll (for example right after someone used Substitute) froze the battle (reported on the bug board).",
+    ],
   },
   {
     date: "2026-12-12",

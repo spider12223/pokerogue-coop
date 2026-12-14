@@ -15,6 +15,7 @@ import { UiMode } from "#enums/ui-mode";
 import { StealHeldItemChanceAttr } from "#moves/move";
 import type { CommandPhase } from "#phases/command-phase";
 import { GameManager } from "#test/framework/game-manager";
+import { MockSprite } from "#test/mocks/mocks-container/mock-sprite";
 import { toDmgValue } from "#utils/common";
 import Phaser from "phaser";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -73,6 +74,35 @@ describe("Moves - Substitute", () => {
 
     expect(leadPokemon).toHaveHp(postSubHp);
     expect(leadPokemon).toHaveBattlerTag(BattlerTagType.SUBSTITUTE);
+  });
+
+  // Co-op fork: Phaser 4 keeps a sprite's render data per render node and throws for a node the sprite has no data for
+  // (the test sprites create it instead). A hit on the doll, a field sprite, set the Pokémon sprites' tone on it, the
+  // animation never ended, and the game froze.
+  it("lets a hit on the doll finish its animation", async () => {
+    const lenient = MockSprite.prototype.setRenderNodeData;
+    vi.spyOn(MockSprite.prototype, "setRenderNodeData").mockImplementation(function (
+      this: MockSprite,
+      node,
+      key,
+      value,
+    ) {
+      const name = typeof node === "string" ? node : node.name;
+      if (this.renderNodeData[name] === undefined) {
+        throw new TypeError(`Cannot set properties of undefined (setting '${key}')`);
+      }
+      return lenient.call(this, node, key, value);
+    });
+    game.override.enemyMoveset(MoveId.TACKLE);
+    await game.classicMode.startBattle(SpeciesId.SKARMORY);
+
+    const leadPokemon = game.field.getPlayerPokemon();
+    game.move.select(MoveId.SUBSTITUTE);
+    await game.toNextTurn();
+
+    expect(leadPokemon).toHaveBattlerTag(BattlerTagType.SUBSTITUTE);
+    expect(leadPokemon.getTag(BattlerTagType.SUBSTITUTE)?.sprite).toBeDefined();
+    expect(game.scene.currentBattle.turn).toBe(2);
   });
 
   it("should fade after redirecting more damage than its remaining HP", async () => {

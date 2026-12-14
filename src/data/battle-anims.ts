@@ -723,6 +723,17 @@ function isReversed(src1: number, src2: number, dst1: number, dst2: number) {
   return dst1 < dst2;
 }
 
+/**
+ * Co-op fork: set the tone of a Pokémon's sprite. A Substitute doll (and its copy in an animation) is a field sprite, with
+ * no data for the Pokémon sprites' render node, and Phaser 4 throws for that: a move that hit a doll lost the end of its
+ * animation and waited forever (players' "Substitute freezes the game").
+ */
+function setTone(sprite: Phaser.GameObjects.Sprite, tone: number[]): void {
+  if (sprite.renderNodeData[globalScene.spriteSubmitter.name] !== undefined) {
+    sprite.setRenderNodeData(globalScene.spriteSubmitter, "tone", tone);
+  }
+}
+
 interface SpriteCache {
   [key: number]: Phaser.GameObjects.Sprite[];
 }
@@ -882,9 +893,8 @@ export abstract class BattleAnim {
           .setScale(1)
           .setAlpha(1);
       }
-      targetSprite //
-        .setRenderNodeData(globalScene.spriteSubmitter, "tone", [0.0, 0.0, 0.0, 0.0])
-        .setAngle(0);
+      setTone(targetSprite, [0.0, 0.0, 0.0, 0.0]);
+      targetSprite.setAngle(0);
 
       // Remove animation event listeners to enable sprites to be freed.
       userSprite.off("animationupdate");
@@ -1087,9 +1097,9 @@ export abstract class BattleAnim {
               .setScale(graphicFrameData.scaleX * spriteSourceScale, graphicFrameData.scaleY * spriteSourceScale)
               .setData("locked", frame.locked)
               .setAlpha(frame.opacity / 255)
-              .setRenderNodeData(globalScene.spriteSubmitter, "tone", frame.tone)
               .setVisible(frame.visible && (isUser ? user.visible : target.visible))
               .setBlendMode(blendMode);
+            setTone(pokemonSprite, frame.tone);
           }
         }
         if (anim?.frameTimedEvents.has(f)) {
