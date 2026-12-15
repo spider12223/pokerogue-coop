@@ -24,6 +24,15 @@ export interface PatchNote {
 
 export const PATCH_NOTES: readonly PatchNote[] = [
   {
+    date: "2026-12-15",
+    changed: [
+      'When your game and your partner\'s stop matching and the wave reloads, each game now sends the other what it did, and your log says exactly where the two split. If it happens to you, a "Report a problem" from either player now tells us much more.',
+    ],
+    fixed: [
+      "Teaching a TM to your partner's Pokémon no longer gets them stuck when they had Check Team open at that moment: the question of which move to forget now shows up and can be answered.",
+    ],
+  },
+  {
     date: "2026-12-14",
     new: [
       "Always Double Battles, for single player: turn it on in Settings > Experimental and every battle of your solo runs is a double battle, like co-op. Wild Pokémon, trainers, your rival, gym leaders and the boss waves (two of yours against the boss); a trainer who normally fights alone sends out two Pokémon at once. Mystery Encounters stay as they are. Thanks for the idea!",

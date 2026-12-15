@@ -42,7 +42,17 @@ const mismatch: MismatchInfo = {
 };
 
 const trace = (n: number): PhaseTraceEntry[] =>
-  Array.from({ length: n }, (_, index) => ({ index, wave: 7, turn: 1, phaseName: "MovePhase", rng: "0".repeat(14) }));
+  Array.from({ length: n }, (_, index) => ({
+    index,
+    wave: 7,
+    turn: 1,
+    phaseName: "MovePhase",
+    rng: "0".repeat(14),
+    brng: "",
+    note: "",
+    epoch: 0,
+    step: index,
+  }));
 
 const checkpoints = (n: number): Checkpoint[] =>
   Array.from({ length: n }, (_, index) => ({

@@ -24,7 +24,13 @@ import {
 } from "#coop/protocol";
 import type { RetryPayload } from "#coop/rules/retry";
 import { kindOfAction, type RewardAction, rewardKey } from "#coop/rules/reward-actions";
-import type { ResyncMessage, ResyncPayload, ResyncReason, ResyncRequestPayload } from "#coop/save/resync";
+import type {
+  ReportPayload,
+  ResyncMessage,
+  ResyncPayload,
+  ResyncReason,
+  ResyncRequestPayload,
+} from "#coop/save/resync";
 import { installResync } from "#coop/save/resync-run";
 import { type CoopSession, requireCoopSession, rewardPickerOf } from "#coop/session";
 import { attachCheckpointExchange } from "#coop/sync/checkpoint-exchange";
@@ -145,6 +151,8 @@ export class ScriptedPartner {
   readonly resyncs: ResyncMessage[] = [];
   readonly checkpointsSeen: CheckpointMessage[] = [];
   readonly requestsSeen: ResyncRequestPayload[] = [];
+  /** The `REPORT`s the real client sent: its side of a stop, and of each reload for a desync (D13) */
+  readonly reportsSeen: ReportPayload[] = [];
   /** The `LOBBY` messages the real client sent (the end screen's "Play again", D35) */
   readonly lobbySeen: LobbyMessage[] = [];
   private readonly answered = new Set<string>();
@@ -177,6 +185,8 @@ export class ScriptedPartner {
         this.checkpointsSeen.push(message.payload as CheckpointMessage);
       } else if (message.kind === "RESYNC_REQUEST") {
         this.requestsSeen.push(message.payload as ResyncRequestPayload);
+      } else if (message.kind === "REPORT") {
+        this.reportsSeen.push(message.payload as ReportPayload);
       } else if (message.kind === "LOBBY") {
         this.lobbySeen.push(message.payload as LobbyMessage);
       }

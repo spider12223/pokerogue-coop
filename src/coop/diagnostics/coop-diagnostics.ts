@@ -75,7 +75,11 @@ export function gameSnapshot(full = false): Record<string, unknown> {
         snapshot["trace"] = session.trace
           .dump()
           .slice(-120)
-          .map(entry => `${entry.index}:${entry.wave}:${entry.turn}:${entry.phaseName}`);
+          // (the move a Pokémon used, and the battle RNG's state cut short: where two players' reports split, D13)
+          .map(entry => {
+            const note = entry.note === "" ? "" : `:${entry.note}`;
+            return `${entry.index}:${entry.wave}:${entry.turn}:${entry.phaseName}${note}:${entry.brng.slice(0, 6)}`;
+          });
         snapshot["checkpoints"] = session.checkpoints.entries.slice(-20);
       }
     }

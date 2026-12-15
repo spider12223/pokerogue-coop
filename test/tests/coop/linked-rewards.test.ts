@@ -9,7 +9,7 @@ import { ownerOf } from "#coop/decisions/control";
 import { learnMoveKey } from "#coop/decisions/decision-keys";
 import { keyId } from "#coop/protocol";
 import { rewardPickerOf } from "#coop/session";
-import { modifierTypes } from "#data/data-lists";
+import { allMoves, modifierTypes } from "#data/data-lists";
 import { Button } from "#enums/buttons";
 import { MoveId } from "#enums/move-id";
 import { SpeciesId } from "#enums/species-id";
@@ -361,9 +361,12 @@ describe("Co-op: the reward screen (D9)", () => {
   }
 
   /** The partner's screen to pick, open and answering on this client (the host), with fades that take their time */
-  async function watchPartnerPick(r: LinkedRun): Promise<void> {
+  async function watchPartnerPick(
+    r: LinkedRun,
+    rewards = [option(getModifierType(modifierTypes.LEFTOVERS))],
+  ): Promise<void> {
     r.session.rewardPickCount = 1;
-    await openRewardScreen(r, [option(getModifierType(modifierTypes.LEFTOVERS))]);
+    await openRewardScreen(r, rewards);
     expect(openScreen()).toMatchObject({ screen: 1, picker: "guest" });
     const handler = r.ctx.game.scene.ui.handlers[UiMode.MODIFIER_SELECT] as unknown as { awaitingActionInput: boolean };
     await vi.waitUntil(() => handler.awaitingActionInput, { interval: 5, timeout: 5000 });
@@ -440,5 +443,41 @@ describe("Co-op: the reward screen (D9)", () => {
     expect(r.partner.answeredKeys).toContain(keyId(learnMoveKey(waveIndex, target.id, MoveId.SWIFT)));
     expect(target.getMoveset()[1].moveId).toBe(MoveId.SWIFT);
     expect(globalScene.currentBattle.waveIndex).toBe(waveIndex);
+  });
+
+  it("asks the learn-move of a TM the partner picked for this player's Pokémon while this player was in Check Team (bug board #10)", async () => {
+    const r = await start();
+    await watchPartnerPick(r, [option(new TmModifierType(MoveId.SWIFT))]);
+    const { ui } = r.ctx.game.scene;
+    const target = hostMon(r);
+    expect(target.getMoveset()).toHaveLength(4);
+    expect(rewardScreen(r).onSequencedInput(0, 2)).toBe(true);
+    await vi.waitUntil(() => ui.mode === UiMode.PARTY && ui.pendingCoopTransition === null, {
+      interval: 5,
+      timeout: 5000,
+    });
+
+    partnerActs(r, { t: "pick", index: 0, target: target.id });
+    const { phaseManager } = r.ctx.game.scene;
+    await vi.waitUntil(() => phaseManager.getCurrentPhase().is("LearnMovePhase"), { interval: 5, timeout: 5000 });
+    // The game starts the learn-move in the same call that ends the reward screen (the test's phase runner would wait).
+    // If that is while the party screen still fades out, its question goes to the party screen's own message box, which
+    // the fade then takes away with the prompt unanswered: the player was stuck on the reward screen's last line. (The
+    // tests' message box answers every prompt, so where the question went is what tells.)
+    const askedIn: string[] = [];
+    const showText = ui.showText;
+    vi.spyOn(ui, "showText").mockImplementation((text, ...rest) => {
+      if (text.includes(allMoves[MoveId.SWIFT].name)) {
+        askedIn.push(UiMode[ui.mode]);
+      }
+      showText.call(ui, text, ...rest);
+    });
+    await advanceTo(r.ctx, ["CommandPhase"]);
+    vi.mocked(r.ctx.game.scene.tweens.add).mockRestore();
+
+    expect(askedIn.length).toBeGreaterThan(0);
+    expect(askedIn.every(mode => mode !== "PARTY")).toBe(true);
+    expect(target.getMoveset().map(move => move.moveId)).toContain(MoveId.SWIFT);
+    expect(r.session.desyncMessage).toBeNull();
   });
 });

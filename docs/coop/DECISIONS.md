@@ -440,6 +440,12 @@ Mystery Encounters are on (D29), and `EggLapsePhase` runs (D30).
   checkpoints, every player's name, this client's reloads and why each came, and each side's last warnings and errors
   (the co-op log, D26: a desync's message, a decision that failed), so the report says what stopped the run. The run can
   be continued later (D21).
+- **Where the games split:** each reload for a desync (not only the stop) has both clients send their phase trace of the
+  epoch they leave (`REPORT`), and each logs where the partner's trace first differs from its own (`evidence`), so the
+  log of the player who reports a problem names the phase. Trace entries line up by epoch and the phase starts since it
+  (a client that reloaded its page counts from 0), and besides the main RNG they hold the battle RNG's state (damage,
+  accuracy, crits and the enemy's choices draw from it, and the turn hash never sees it mid-turn) and each `MovePhase`'s
+  user, move and targets. The problem report's trace shows both too.
 - **A decision's code that fails** (an exception in the phase that waits for it) reloads the wave like a desync, instead
   of leaving the phase hung; that phase counts as a safe point. A wave start that does not load (a save this build
   refuses) tells the player why and offers only Back to the title screen.

@@ -90,7 +90,7 @@ export interface ResyncStopPayload {
 
 export type ResyncMessage = ResyncPayload | ResyncStopPayload;
 
-/** `REPORT`: what a client adds to the other's report after a stop */
+/** `REPORT`: what a client adds to the other's report after a stop, and its side of each reload for a desync (D13) */
 export interface ReportPayload {
   mismatch: MismatchInfo | null;
   trace: PhaseTraceEntry[];
@@ -129,7 +129,11 @@ function isTrace(value: unknown): value is PhaseTraceEntry[] {
         && isInt((entry as Record<string, unknown>)["wave"], 0)
         && isInt((entry as Record<string, unknown>)["turn"], 0)
         && typeof (entry as Record<string, unknown>)["phaseName"] === "string"
-        && typeof (entry as Record<string, unknown>)["rng"] === "string",
+        && typeof (entry as Record<string, unknown>)["rng"] === "string"
+        && typeof (entry as Record<string, unknown>)["brng"] === "string"
+        && typeof (entry as Record<string, unknown>)["note"] === "string"
+        && isInt((entry as Record<string, unknown>)["epoch"], -1)
+        && isInt((entry as Record<string, unknown>)["step"], 0),
     )
   );
 }

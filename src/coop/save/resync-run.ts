@@ -24,6 +24,7 @@ import {
 import { updateSlotEpoch } from "#coop/save/wave-save";
 import { type CoopSession, getCoopSession } from "#coop/session";
 import type { Checkpoint } from "#coop/sync/checkpoint-log";
+import { logTraceSplit } from "#coop/sync/phase-trace";
 import { EpochChangedError } from "#coop/transport/epoch";
 import { stopAllAfkWatchers } from "#coop/ui/afk";
 import { showOverlayMenu } from "#coop/ui/overlay";
@@ -257,8 +258,10 @@ export function applyResync(session: CoopSession, message: ResyncMessage): void 
   const lastMismatch = mismatchInfoOf(session);
   // Who came back, for what the reload says (D20): taken by every reload, so that a later one does not say it again
   const back = link.takeWhoCameBack();
-  session.beginEpoch(link.epoch);
+  const oldEpoch = link.epoch;
+  session.beginEpoch(oldEpoch);
   link.beginEpoch(message.epoch, message.seq + 1);
+  session.trace.beginEpoch(message.epoch);
   if (isStop(message)) {
     session.reloading = false;
     session.stopped = message;
@@ -272,6 +275,9 @@ export function applyResync(session: CoopSession, message: ResyncMessage): void 
   session.resyncs.push({ epoch: message.epoch, reason: message.reason, wave: message.wave });
   if (session.isHost) {
     updateSlotEpoch(message.epoch, message.seq);
+  }
+  if (message.reason === "mismatch" || message.reason === "desync") {
+    sendDesyncEvidence(session, link, oldEpoch, lastMismatch);
   }
   // A handler of the old phase reads that phase when it clears (the move list reads the command phase that opened it), so
   // the screen goes back to the message window while that phase is still the current one, with every screen under it
@@ -423,6 +429,8 @@ export function installResync(session: CoopSession, link: CoopLink): () => void 
     }),
     link.onReport(report => {
       session.partnerReport = report;
+      // Where the partner's game and this one split, in this player's log (D13)
+      logTraceSplit(session.trace.dump(), report.trace);
     }),
     link.sequencer.onDesync(() => wantResync(session, "desync")),
     link.onChange(() => {
@@ -454,6 +462,27 @@ function lastCheckpoints(session: CoopSession): Checkpoint[] {
   const current = [...session.checkpoints.entries];
   const source = current.length > 0 ? current : (session.checkpointHistory.at(-1)?.entries ?? []);
   return source.slice(-REPORT_CHECKPOINT_LENGTH);
+}
+
+/**
+ * A reload for a desync (D13): this client's phase trace of the epoch it leaves goes to the partner, whose log then says
+ * where the two games split. The log of the player who reports a problem has only its own side otherwise. Sent in the new
+ * epoch: a partner that has not reloaded yet gets it once it has, with its own trace of the old epoch still there to compare.
+ */
+function sendDesyncEvidence(
+  session: CoopSession,
+  link: CoopLink,
+  oldEpoch: number,
+  mismatch: MismatchInfo | null,
+): void {
+  link.sendReport({
+    mismatch,
+    trace: session.trace
+      .dump()
+      .filter(entry => entry.epoch === oldEpoch)
+      .slice(-REPORT_TRACE_LENGTH),
+    checkpoints: lastCheckpoints(session),
+  });
 }
 
 /** The report of a stopped run: this client's side and, if it arrived, the partner's (D13) */

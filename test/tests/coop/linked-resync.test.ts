@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+import { CoopLog, setCoopLog } from "#coop/diagnostics/coop-log";
 import { COOP_SLOT_KEY } from "#coop/save/coop-slot";
 import type { ResyncPayload } from "#coop/save/resync";
 import { reportOf } from "#coop/save/resync-run";
@@ -317,6 +318,46 @@ describe("Co-op: save and resync (D13, D18, D19)", () => {
       expect(r.session.waveSave).toMatchObject({ wave: 1, epoch: 1 });
     });
 
+    it("swaps both sides' phase traces of the epoch it leaves, and the log says where the games split (bug board #9)", async () => {
+      const r = await start();
+      await advanceTo(r.ctx, ["CommandPhase"]);
+      const log = new CoopLog({
+        storage: { getItem: () => null, setItem: () => {}, removeItem: () => {} },
+        now: () => new Date(),
+        post: () => Promise.resolve(204),
+        beacon: () => false,
+        setTimer: () => 0,
+        clearTimer: () => {},
+        sessionId: () => "tab1",
+        userAgent: "test",
+      });
+      setCoopLog(log);
+      try {
+        const mine = r.session.trace.dump().filter(entry => entry.epoch === 0);
+        expect(mine.length).toBeGreaterThan(2);
+
+        await disagree(r, 0);
+        await reload(r);
+
+        // the host's side of the epoch it left went to the partner
+        expect(r.partner.reportsSeen).toHaveLength(1);
+        const sent = r.partner.reportsSeen[0]!;
+        expect(sent.trace.map(entry => entry.step)).toEqual(mine.map(entry => entry.step));
+        expect(sent.trace.every(entry => entry.epoch === 0)).toBe(true);
+        // the new epoch's phases count from 0 again
+        expect(r.session.trace.dump().find(entry => entry.epoch === 1)).toMatchObject({ step: 0 });
+
+        // the partner's side comes back with the battle RNG split at the third phase: this player's log says where
+        const theirs = mine.map((entry, i) => (i === 2 ? { ...entry, brng: "badbadbadbadba" } : entry));
+        r.partner.channel.send({ key: null, author: "guest", kind: "REPORT", payload: { ...sent, trace: theirs } });
+        await vi.waitUntil(() => log.all.some(entry => entry.kind === "evidence"), { interval: 5, timeout: 4000 });
+        const evidence = log.all.find(entry => entry.kind === "evidence")!;
+        expect(evidence.msg).toContain(`${mine[2]!.phaseName} (brng)`);
+      } finally {
+        setCoopLog(null);
+      }
+    });
+
     it("puts this player's account back as it was at the wave start: what the wave gave is not given twice (D19)", async () => {
       const r = await start();
       await advanceTo(r.ctx, ["CommandPhase"]);
@@ -438,7 +479,19 @@ describe("Co-op: save and resync (D13, D18, D19)", () => {
             local: "guesthash",
             remote: "hosthash",
           },
-          trace: [{ index: 0, wave: 1, turn: 1, phaseName: "EncounterPhase", rng: "0".repeat(14) }],
+          trace: [
+            {
+              index: 0,
+              wave: 1,
+              turn: 1,
+              phaseName: "EncounterPhase",
+              rng: "0".repeat(14),
+              brng: "",
+              note: "",
+              epoch: 2,
+              step: 0,
+            },
+          ],
           checkpoints: [],
         },
       });

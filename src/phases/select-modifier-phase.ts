@@ -1224,8 +1224,26 @@ export class SelectModifierPhase extends BattlePhase {
         session.tradeQueued = true;
         globalScene.phaseManager.unshiftNew("CoopTradePhase");
       }
+      this.endOnceLanded();
+      return;
     }
     super.end();
+  }
+
+  /**
+   * Co-op: the end, once the switch to the message box has landed. The partner's pick can come while this player is in the
+   * party screen (Check Team), and the switch fades out of it. The next phase starts with this one's end: a question it
+   * asks meanwhile (a TM's learn-move) would go to the party screen's own message box, which the fade then takes away
+   * with the prompt unanswered (bug board #10).
+   */
+  private endOnceLanded(): void {
+    const fading = globalScene.ui.pendingCoopTransition;
+    if (fading === null) {
+      super.end();
+      return;
+    }
+    // (a mode change asked for during this fade waits for it, then may fade in turn)
+    void fading.finally(() => this.endOnceLanded());
   }
 
   // #endregion
