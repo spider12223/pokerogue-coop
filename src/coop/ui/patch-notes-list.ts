@@ -25,11 +25,15 @@ export interface PatchNote {
 export const PATCH_NOTES: readonly PatchNote[] = [
   {
     date: "2026-12-15",
+    new: [
+      "Updated to PokeRogue 1.12.3: the game uses much less memory (sprites and sounds it no longer needs are unloaded, and music streams in), a new Uninterrupted Music setting in Settings > Audio keeps the biome music playing through trainer battles, the Special Order ability, and Xerneas changes form without a message. Its balance changes come too: egg moves and passives, the Pokémon Champions move changes, a stronger Toxic Boost, and evolution items from wave 11.",
+    ],
     changed: [
       'When your game and your partner\'s stop matching and the wave reloads, each game now sends the other what it did, and your log says exactly where the two split. If it happens to you, a "Report a problem" from either player now tells us much more.',
     ],
     fixed: [
       "Teaching a TM to your partner's Pokémon no longer gets them stuck when they had Check Team open at that moment: the question of which move to forget now shows up and can be answered.",
+      "PokeRogue 1.12.3's fixes: multi-hit moves stop when their user faints, Fusion Bolt no longer does no damage when its partner switches out, Shell Bell after Future Sight, Gorilla Tactics can be suppressed, and Protosynthesis and Quark Drive boost the right stat.",
     ],
   },
   {
