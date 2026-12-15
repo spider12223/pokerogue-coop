@@ -336,234 +336,234 @@ export class AttemptCapturePhase extends PokemonPhase {
       i18next.t(addStatus.value ? "battle:pokemonCaught" : "battle:pokemonCaughtButChallenge", {
         pokemonName: pokemon.name,
       }),
-      null,
-      () => {
-        const end = () => {
-          phaseManager.unshiftNew("VictoryPhase", this.battlerIndex);
-          pokemonInfoContainer.hide();
-          this.removePb();
-          this.end();
-        };
-        const removePokemon = () => {
-          globalScene.addFaintedEnemyScore(pokemon);
-          pokemon.hp = 0;
-          pokemon.doSetStatus(StatusEffect.FAINT);
-          globalScene.clearEnemyHeldItemModifiers();
-          pokemon.leaveField(true, true, true);
-        };
-        /** @param owner - Co-op (D10): who gets the catch; the thrower unless a partner's Pokémon made room for it */
-        const addToParty = (slotIndex?: number, owner: Seat | null = thrower) => {
-          const newPokemon = pokemon.addToParty(this.pokeballType, slotIndex);
-          const session = getCoopSession();
-          if (session !== null && owner !== null) {
-            // The catch belongs to the thrower, or to the player whose Pokémon was released for it (D10, amended); a
-            // Pokémon that was released is no one's any more
-            if (newPokemon) {
-              session.ownership.set(newPokemon.id, owner);
+      {
+        callback: () => {
+          const end = () => {
+            phaseManager.unshiftNew("VictoryPhase", this.battlerIndex);
+            pokemonInfoContainer.hide();
+            this.removePb();
+            this.end();
+          };
+          const removePokemon = () => {
+            globalScene.addFaintedEnemyScore(pokemon);
+            pokemon.hp = 0;
+            pokemon.doSetStatus(StatusEffect.FAINT);
+            globalScene.clearEnemyHeldItemModifiers();
+            pokemon.leaveField(true, true, true);
+          };
+          /** @param owner - Co-op (D10): who gets the catch; the thrower unless a partner's Pokémon made room for it */
+          const addToParty = (slotIndex?: number, owner: Seat | null = thrower) => {
+            const newPokemon = pokemon.addToParty(this.pokeballType, slotIndex);
+            const session = getCoopSession();
+            if (session !== null && owner !== null) {
+              // The catch belongs to the thrower, or to the player whose Pokémon was released for it (D10, amended); a
+              // Pokémon that was released is no one's any more
+              if (newPokemon) {
+                session.ownership.set(newPokemon.id, owner);
+              }
+              session.ownership.retain(globalScene.getPlayerParty().map(member => member.id));
             }
-            session.ownership.retain(globalScene.getPlayerParty().map(member => member.id));
-          }
-          const modifiers = globalScene.findModifiers(m => m instanceof PokemonHeldItemModifier, false);
-          if (writes && globalScene.getPlayerParty().filter(p => p.isShiny()).length === PLAYER_PARTY_MAX_SIZE) {
-            globalScene.validateAchv(achvs.SHINY_PARTY);
-          }
-          Promise.all(modifiers.map(m => globalScene.addModifier(m, true))).then(() => {
-            globalScene.updateModifiers(true);
-            removePokemon();
-            if (newPokemon) {
-              newPokemon.leaveField(true, true, false);
-              newPokemon.loadAssets().then(end);
-            } else {
-              end();
+            const modifiers = globalScene.findModifiers(m => m instanceof PokemonHeldItemModifier, false);
+            if (writes && globalScene.getPlayerParty().filter(p => p.isShiny()).length === PLAYER_PARTY_MAX_SIZE) {
+              globalScene.validateAchv(achvs.SHINY_PARTY);
             }
-          });
-        };
-        Promise.all([pokemon.hideInfo(), writes ? gameData.setPokemonCaught(pokemon) : Promise.resolve(false)]).then(
-          () => {
-            if (!addStatus.value) {
+            Promise.all(modifiers.map(m => globalScene.addModifier(m, true))).then(() => {
+              globalScene.updateModifiers(true);
               removePokemon();
-              end();
-              return;
-            }
-            if (full) {
-              /** Co-op with a network: the thrower's answer, which the prompts below give instead of acting on it */
-              let answer: ((payload: CatchReleasePayload) => void) | null = null;
-              const addToPartyMenuConfig: OptionSelectModeConfig = {
-                options: [
-                  {
-                    label: i18next.t("partyUiHandler:summary"),
-                    handler: () => {
-                      const newPokemon = globalScene.addPlayerPokemon(
-                        pokemon.species,
-                        pokemon.level,
-                        pokemon.abilityIndex,
-                        pokemon.formIndex,
-                        pokemon.gender,
-                        pokemon.shiny,
-                        pokemon.variant,
-                        pokemon.ivs,
-                        pokemon.nature,
-                        pokemon,
-                      );
-                      ui.setMode(
-                        UiMode.SUMMARY,
-                        newPokemon,
-                        0,
-                        SummaryUiMode.DEFAULT,
-                        () => {
+              if (newPokemon) {
+                newPokemon.leaveField(true, true, false);
+                newPokemon.loadAssets().then(end);
+              } else {
+                end();
+              }
+            });
+          };
+          Promise.all([pokemon.hideInfo(), writes ? gameData.setPokemonCaught(pokemon) : Promise.resolve(false)]).then(
+            () => {
+              if (!addStatus.value) {
+                removePokemon();
+                end();
+                return;
+              }
+              if (full) {
+                /** Co-op with a network: the thrower's answer, which the prompts below give instead of acting on it */
+                let answer: ((payload: CatchReleasePayload) => void) | null = null;
+                const addToPartyMenuConfig: OptionSelectModeConfig = {
+                  options: [
+                    {
+                      label: i18next.t("partyUiHandler:summary"),
+                      handler: () => {
+                        const newPokemon = globalScene.addPlayerPokemon(
+                          pokemon.species,
+                          pokemon.level,
+                          pokemon.abilityIndex,
+                          pokemon.formIndex,
+                          pokemon.gender,
+                          pokemon.shiny,
+                          pokemon.variant,
+                          pokemon.ivs,
+                          pokemon.nature,
+                          pokemon,
+                        );
+                        ui.setMode(
+                          UiMode.SUMMARY,
+                          newPokemon,
+                          0,
+                          SummaryUiMode.DEFAULT,
+                          () => {
+                            ui.setMode(UiMode.MESSAGE).then(() => promptRelease());
+                          },
+                          false,
+                        );
+                        return true;
+                      },
+                    },
+                    {
+                      label: i18next.t("menuUiHandler:pokedex"),
+                      handler: () => {
+                        const attributes = {
+                          shiny: pokemon.shiny,
+                          variant: pokemon.variant,
+                          form: pokemon.formIndex,
+                          female: pokemon.gender === Gender.FEMALE,
+                        };
+                        ui.setOverlayMode(UiMode.POKEDEX_PAGE, pokemon.species, attributes, null, null, () => {
                           ui.setMode(UiMode.MESSAGE).then(() => promptRelease());
-                        },
-                        false,
-                      );
-                      return true;
+                        });
+                        return true;
+                      },
                     },
-                  },
-                  {
-                    label: i18next.t("menuUiHandler:pokedex"),
-                    handler: () => {
-                      const attributes = {
-                        shiny: pokemon.shiny,
-                        variant: pokemon.variant,
-                        form: pokemon.formIndex,
-                        female: pokemon.gender === Gender.FEMALE,
-                      };
-                      ui.setOverlayMode(UiMode.POKEDEX_PAGE, pokemon.species, attributes, null, null, () => {
-                        ui.setMode(UiMode.MESSAGE).then(() => promptRelease());
-                      });
-                      return true;
-                    },
-                  },
-                  {
-                    label: i18next.t("menu:yes"),
-                    handler: () => {
-                      ui.setMode(
-                        UiMode.PARTY,
-                        PartyUiMode.RELEASE,
-                        this.fieldIndex,
-                        (slotIndex: number, _option: PartyOption) => {
-                          ui.setMode(UiMode.MESSAGE).then(() => {
-                            if (slotIndex < PLAYER_PARTY_MAX_SIZE) {
-                              if (answer === null) {
-                                addToParty(slotIndex);
+                    {
+                      label: i18next.t("menu:yes"),
+                      handler: () => {
+                        ui.setMode(
+                          UiMode.PARTY,
+                          PartyUiMode.RELEASE,
+                          this.fieldIndex,
+                          (slotIndex: number, _option: PartyOption) => {
+                            ui.setMode(UiMode.MESSAGE).then(() => {
+                              if (slotIndex < PLAYER_PARTY_MAX_SIZE) {
+                                if (answer === null) {
+                                  addToParty(slotIndex);
+                                } else {
+                                  answer({ release: globalScene.getPlayerParty()[slotIndex].id });
+                                }
                               } else {
-                                answer({ release: globalScene.getPlayerParty()[slotIndex].id });
+                                promptRelease();
                               }
-                            } else {
-                              promptRelease();
-                            }
-                          });
-                        },
-                      );
-                      return true;
+                            });
+                          },
+                        );
+                        return true;
+                      },
                     },
-                  },
-                  {
-                    label: i18next.t("menu:no"),
-                    handler: () => {
-                      ui.setMode(UiMode.MESSAGE).then(() => {
-                        if (answer === null) {
-                          removePokemon();
-                          end();
-                        } else {
-                          answer({ release: null });
-                        }
-                      });
-                      return true;
+                    {
+                      label: i18next.t("menu:no"),
+                      handler: () => {
+                        ui.setMode(UiMode.MESSAGE).then(() => {
+                          if (answer === null) {
+                            removePokemon();
+                            end();
+                          } else {
+                            answer({ release: null });
+                          }
+                        });
+                        return true;
+                      },
                     },
+                  ],
+                  yOffset: 48,
+                  onResize: (w: number, _h: number) => {
+                    pokemonInfoContainer.makeRoomForOptionSelectUi(w);
                   },
-                ],
-                yOffset: 48,
-                onResize: (w: number, _h: number) => {
-                  pokemonInfoContainer.makeRoomForOptionSelectUi(w);
-                },
-              };
-              const promptRelease = (): void => {
-                ui.showText(noRoomQuestion(thrower, pokemon.getNameToRender()), null, () => {
-                  ui.setMode(UiMode.OPTION_SELECT, addToPartyMenuConfig);
-                });
-              };
-              if (isLinked() && thrower !== null) {
-                // The thrower decides, the partner waits; both carry out the sequenced answer (D10)
-                coopDecide<CatchReleasePayload>({
-                  key: catchReleaseKey(globalScene.currentBattle.waveIndex, pokemon.id),
-                  decider: thrower,
-                  ask: () =>
-                    new Promise<CatchReleasePayload>(resolve => {
-                      answer = resolve;
-                      promptRelease();
-                    }),
-                  wait: () =>
-                    showWaitingLine(
-                      coopText("partnerDecidesCatch", "{{partner}} is deciding about the catch…", {
-                        // (the thrower, in a game of three: D40)
-                        partner: getCoopSession()?.nameOf(thrower) ?? "",
+                };
+                const promptRelease = (): void => {
+                  const callback = () => ui.setMode(UiMode.OPTION_SELECT, addToPartyMenuConfig);
+                  ui.showText(noRoomQuestion(thrower, pokemon.getNameToRender()), { callback });
+                };
+                if (isLinked() && thrower !== null) {
+                  // The thrower decides, the partner waits; both carry out the sequenced answer (D10)
+                  coopDecide<CatchReleasePayload>({
+                    key: catchReleaseKey(globalScene.currentBattle.waveIndex, pokemon.id),
+                    decider: thrower,
+                    ask: () =>
+                      new Promise<CatchReleasePayload>(resolve => {
+                        answer = resolve;
+                        promptRelease();
                       }),
-                    ),
-                  isPayload: isCatchReleasePayload,
-                })
-                  .then(async ({ payload, key, seq }) => {
-                    const party = globalScene.getPlayerParty();
-                    const index = party.findIndex(member => member.id === payload.release);
-                    // A catch let go stays the thrower's, as in a solo run
-                    const owner = payload.release === null ? thrower : getCoopSession()?.ownership.get(payload.release);
-                    // The thrower releases one of their own, or one of a partner's that is not in the battle (D10,
-                    // amended): the catch goes to the player whose Pokémon made room for it, so each keeps their share
-                    if (
-                      owner === undefined
-                      || (payload.release !== null
-                        && (index < 0 || (owner !== thrower && globalScene.getPlayerField().includes(party[index]))))
-                    ) {
-                      throw new DesyncError("the sequenced release is not a Pokémon the thrower may release", {
-                        actual: key,
-                        seq,
-                      });
-                    }
-                    writes = writesForSeat(owner);
-                    if (writes) {
-                      validateCatchAchvs();
-                      gameData.updateSpeciesDexIvs(pokemon.species.getRootSpeciesId(true), pokemon.ivs);
-                      await gameData.setPokemonCaught(pokemon);
-                      if (phaseManager.getCurrentPhase() !== this) {
-                        // A reload took the catch away while its message was up (D18): the phase that took over goes on
+                    wait: () =>
+                      showWaitingLine(
+                        coopText("partnerDecidesCatch", "{{partner}} is deciding about the catch…", {
+                          // (the thrower, in a game of three: D40)
+                          partner: getCoopSession()?.nameOf(thrower) ?? "",
+                        }),
+                      ),
+                    isPayload: isCatchReleasePayload,
+                  })
+                    .then(async ({ payload, key, seq }) => {
+                      const party = globalScene.getPlayerParty();
+                      const index = party.findIndex(member => member.id === payload.release);
+                      // A catch let go stays the thrower's, as in a solo run
+                      const owner =
+                        payload.release === null ? thrower : getCoopSession()?.ownership.get(payload.release);
+                      // The thrower releases one of their own, or one of a partner's that is not in the battle (D10,
+                      // amended): the catch goes to the player whose Pokémon made room for it, so each keeps their share
+                      if (
+                        owner === undefined
+                        || (payload.release !== null
+                          && (index < 0 || (owner !== thrower && globalScene.getPlayerField().includes(party[index]))))
+                      ) {
+                        throw new DesyncError("the sequenced release is not a Pokémon the thrower may release", {
+                          actual: key,
+                          seq,
+                        });
+                      }
+                      writes = writesForSeat(owner);
+                      if (writes) {
+                        validateCatchAchvs();
+                        gameData.updateSpeciesDexIvs(pokemon.species.getRootSpeciesId(true), pokemon.ivs);
+                        await gameData.setPokemonCaught(pokemon);
+                        if (phaseManager.getCurrentPhase() !== this) {
+                          // A reload took the catch away while its message was up (D18): the phase that took over goes on
+                          return;
+                        }
+                      }
+                      if (payload.release === null) {
+                        removePokemon();
+                        end();
                         return;
                       }
-                    }
-                    if (payload.release === null) {
-                      removePokemon();
-                      end();
-                      return;
-                    }
-                    const released = party[index].getNameToRender();
-                    globalScene.removePartyMemberModifiers(index);
-                    party.splice(index, 1)[0].destroy();
-                    addToParty(index, owner);
-                    if (owner !== thrower && owner === getCoopSession()?.seat) {
-                      // The player whose Pokémon it was is told, without stopping the game (in the chat box)
-                      chatNote(
-                        coopText(
-                          "partnerReleasedForCatch",
-                          "{{name}} released your {{released}}: {{caught}} is yours now.",
-                          {
-                            name: getCoopSession()?.nameOf(thrower) ?? "",
-                            released,
-                            caught: pokemon.getNameToRender(),
-                          },
-                        ),
-                      );
-                    }
-                  })
-                  .catch(reportBridgeError);
+                      const released = party[index].getNameToRender();
+                      globalScene.removePartyMemberModifiers(index);
+                      party.splice(index, 1)[0].destroy();
+                      addToParty(index, owner);
+                      if (owner !== thrower && owner === getCoopSession()?.seat) {
+                        // The player whose Pokémon it was is told, without stopping the game (in the chat box)
+                        chatNote(
+                          coopText(
+                            "partnerReleasedForCatch",
+                            "{{name}} released your {{released}}: {{caught}} is yours now.",
+                            {
+                              name: getCoopSession()?.nameOf(thrower) ?? "",
+                              released,
+                              caught: pokemon.getNameToRender(),
+                            },
+                          ),
+                        );
+                      }
+                    })
+                    .catch(reportBridgeError);
+                } else {
+                  promptRelease();
+                }
               } else {
-                promptRelease();
+                addToParty();
               }
-            } else {
-              addToParty();
-            }
-          },
-        );
+            },
+          );
+        },
+        prompt: true,
       },
-      0,
-      true,
     );
   }
 

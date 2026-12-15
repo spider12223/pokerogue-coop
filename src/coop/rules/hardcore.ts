@@ -117,13 +117,13 @@ export function showHardcoreBuffs(buffs: readonly HardcoreBuff[], then: () => vo
   void ui.setMode(UiMode.MESSAGE).then(() =>
     ui.showText(
       coopText("hardcoreBuffs", "The run's buffs: {{buffs}}.", { buffs: buffs.map(hardcoreBuffName).join(", ") }),
-      null,
-      () => {
-        ui.clearText();
-        then();
+      {
+        callback: () => {
+          ui.clearText();
+          then();
+        },
+        prompt: true,
       },
-      null,
-      true,
     ),
   );
 }

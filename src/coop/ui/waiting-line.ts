@@ -25,7 +25,7 @@ export function showWaitingLine(text: string): void {
   waitingLine = text;
   void ui.setMode(UiMode.MESSAGE).then(() => {
     if (waitingLine === text) {
-      ui.showText(text, null, undefined, null, false);
+      ui.showText(text, { prompt: false });
     }
   });
 }
@@ -49,6 +49,6 @@ export function clearWaitingLine(): void {
   const shown = ui.getMessageHandler().message.text;
   if (flat(line).startsWith(flat(shown))) {
     // A new, empty line: it also stops the typing of the old one
-    ui.showText("", 0);
+    ui.showText("", { delay: 0 });
   }
 }

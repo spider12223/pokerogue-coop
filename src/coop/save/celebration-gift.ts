@@ -61,13 +61,13 @@ export function giveCelebrationGift(localAccount = bypassLogin && !IS_TEST, now 
           "celebrationGift",
           "So many of you play co-op: thank you! A gift for you: 3 Egg Vouchers and a Golden Egg Voucher.",
         ),
-        null,
-        () => {
-          ui.clearText();
-          resolve();
+        {
+          callback: () => {
+            ui.clearText();
+            resolve();
+          },
+          prompt: true,
         },
-        null,
-        true,
       ),
     );
   });

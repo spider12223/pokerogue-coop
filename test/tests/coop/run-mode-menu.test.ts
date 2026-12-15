@@ -66,7 +66,7 @@ describe("Co-op: Classic or Endless (D39)", () => {
   beforeEach(() => {
     game = new GameManager(phaserGame);
     texts = [];
-    vi.spyOn(game.scene.ui, "showText").mockImplementation((text, _delay, callback) => {
+    vi.spyOn(game.scene.ui, "showText").mockImplementation((text, { callback } = {}) => {
       texts.push(text);
       callback?.();
     });

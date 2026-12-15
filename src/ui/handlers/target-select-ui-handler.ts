@@ -189,8 +189,10 @@ export class TargetSelectUiHandler extends UiHandler {
         owner: hit.owner,
         pokemon: getPokemonNameWithAffix(hit.pokemon, false),
       }),
-      null,
-      () => ui.setOverlayMode(UiMode.CONFIRM, { yesHandler: () => done(true), noHandler: () => done(false) }),
+      {
+        callback: () =>
+          ui.setOverlayMode(UiMode.CONFIRM, { yesHandler: () => done(true), noHandler: () => done(false) }),
+      },
     );
     return true;
   }

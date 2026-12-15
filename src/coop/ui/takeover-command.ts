@@ -40,7 +40,7 @@ import { getMoveTargets } from "#moves/move-utils";
 function chooseFrom(title: string, labels: string[], onOpen: (close: () => void) => void): Promise<number | null> {
   const { ui } = globalScene;
   return new Promise(resolve => {
-    ui.showText(title, null, undefined, null, false);
+    ui.showText(title, { prompt: false });
     const options = labels.map((label, index) => ({
       label,
       handler: () => {
@@ -108,7 +108,7 @@ export async function askCommandFor(
   const moveset = pokemon.getMoveset();
   const usable = moveset.map((_, index) => index).filter(index => pokemon.trySelectMove(index, false)[0]);
 
-  for (;;) {
+  while (true) {
     let cursor: number;
     let moveId: MoveId;
     if (usable.length === 0) {

@@ -104,7 +104,7 @@ export class CoopResyncPhase extends Phase {
     session.timing["reloadStartedAt"] = Date.now();
     await ui.setMode(UiMode.MESSAGE);
     ui.resetModeChain();
-    ui.showText(this.noticeText(), null, undefined, null, false);
+    ui.showText(this.noticeText(), { prompt: false });
 
     globalScene.reset();
     await globalScene.gameData.loadCoopSession(this.message.save);

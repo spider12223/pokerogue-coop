@@ -308,10 +308,8 @@ export function showReloadFailed(session: CoopSession, reason: string): void {
     if (getCoopSession() !== session) {
       return;
     }
-    ui.showText(
-      coopText("reloadFailed", "The start of the wave could not be loaded: {{reason}}", { reason }),
-      null,
-      () =>
+    ui.showText(coopText("reloadFailed", "The start of the wave could not be loaded: {{reason}}", { reason }), {
+      callback: () =>
         showOverlayMenu([
           {
             label: coopText("backToTitle", "Back to the title screen"),
@@ -321,9 +319,8 @@ export function showReloadFailed(session: CoopSession, reason: string): void {
             },
           },
         ]),
-      null,
-      false,
-    );
+      prompt: false,
+    });
   });
 }
 
@@ -340,7 +337,7 @@ async function gate(session: CoopSession): Promise<void> {
   const startEpoch = link.epoch;
   session.atGate = true;
   try {
-    for (;;) {
+    while (true) {
       if (session.stopped !== null) {
         // The run was stopped: nothing is decided any more
         await new Promise<never>(() => undefined);
@@ -580,10 +577,7 @@ function showStop(
         "Your game and {{partner}}'s keep getting different results in wave {{wave}}, so the run is stopped. Your progress up to the start of that wave is saved.",
         { partner: session.partnerName, wave: message.wave },
       ),
-      null,
-      menu,
-      null,
-      true,
+      { callback: menu, prompt: true },
     );
   });
 }

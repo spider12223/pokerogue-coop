@@ -294,8 +294,8 @@ describe("Co-op: the bugs found after the start-to-Eternatus run", () => {
 
       // the first pick (the one that stays) and the second (the one fused in)
       expect(party.getFilterResult(PartyOption.APPLY, mine)).toBeNull();
-      expect(party.getFilterResult(PartyOption.APPLY, theirs)).toMatch(/is .+'s\./);
-      expect(party.getFilterResult(PartyOption.SPLICE, theirs)).toMatch(/is .+'s\./);
+      expect(party.getFilterResult(PartyOption.APPLY, theirs)).toMatch(/is .+’s\./);
+      expect(party.getFilterResult(PartyOption.SPLICE, theirs)).toMatch(/is .+’s\./);
     });
 
     it("the egg machine pulls from this player's vouchers, outside the run (D30)", async () => {

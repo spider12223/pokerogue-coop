@@ -56,7 +56,8 @@ const ALLOWED: Record<string, { count: number; why: Why; note: string }> = {
     note: "final-boss dialogue: session count in the text, seen-dialogue record (skipSeenDialogues is pinned off)",
   },
   "src/phases/game-over-phase.ts": {
-    count: 8,
+    // (7 since upstream 1.12.3 reads the solo run's end through destructured locals)
+    count: 7,
     why: "run-end",
     note: "unlock phases and statistics at the end of a run; the co-op clear counter of this account; the end's vouchers (D55)",
   },

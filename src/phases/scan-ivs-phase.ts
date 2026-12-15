@@ -52,35 +52,36 @@ export class ScanIvsPhase extends PokemonPhase {
       return;
     }
 
-    ui.showText(
-      i18next.t("battle:ivScannerUseQuestion", { pokemonName: getPokemonNameWithAffix(pokemon) }),
-      null,
-      () => {
-        let answered = false;
-        const options: ConfirmModeConfig = {
-          yesHandler: () => {
-            answered = true;
-            ui.setMode(UiMode.MESSAGE);
-            ui.clearText();
-            ui.getMessageHandler()
-              .promptIvs(pokemon.id, pokemon.ivs)
-              .then(() => this.end());
-          },
-          noHandler: () => {
-            answered = true;
-            ui.setMode(UiMode.MESSAGE);
-            ui.clearText();
-            this.end();
-          },
-        };
-        ui.setMode(UiMode.CONFIRM, options);
-        // Co-op (D27): a question of this screen alone; the guest does not hold the run up on it once the host is past it
-        whenCoopBehind(() => {
-          if (!answered) {
-            options.noHandler();
-          }
-        });
+    let answered = false;
+    const options: ConfirmModeConfig = {
+      yesHandler: () => {
+        answered = true;
+        ui.setMode(UiMode.MESSAGE);
+        ui.clearText();
+        ui.getMessageHandler()
+          .promptIvs(pokemon.id, pokemon.ivs)
+          .then(() => this.end());
       },
+      noHandler: () => {
+        answered = true;
+        ui.setMode(UiMode.MESSAGE);
+        ui.clearText();
+        this.end();
+      },
+    };
+
+    const callback = () => {
+      ui.setMode(UiMode.CONFIRM, options);
+      // Co-op (D27): a question of this screen alone; the guest does not hold the run up on it once the host is past it
+      whenCoopBehind(() => {
+        if (!answered) {
+          options.noHandler();
+        }
+      });
+    };
+    ui.showText(
+      i18next.t("battle:ivScannerUseQuestion", { pokemonName: getPokemonNameWithAffix(pokemon) }), //
+      { callback },
     );
   }
 }

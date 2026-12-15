@@ -115,7 +115,7 @@ export function showReconnectScreen(screen: ReconnectScreen): void {
   ui.clearScreensUnder();
   void ui.setMode(UiMode.MESSAGE).then(() => {
     if (shown?.text === text) {
-      ui.showText(text, null, undefined, null, false);
+      ui.showText(text, { prompt: false });
     }
   });
   // (the partner is back but their reload does not come: the same offer, after a longer wait)

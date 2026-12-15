@@ -146,13 +146,9 @@ export async function tryAutoRejoin(): Promise<boolean> {
   const startedAt = Date.now();
   let room: RejoinedRoom;
   await ui.setMode(UiMode.MESSAGE);
-  ui.showText(
-    coopText("rejoining", "Reconnecting to the co-op game {{code}}…", { code: record.code }),
-    null,
-    undefined,
-    null,
-    false,
-  );
+  ui.showText(coopText("rejoining", "Reconnecting to the co-op game {{code}}…", { code: record.code }), {
+    prompt: false,
+  });
   try {
     room = await rejoinRoom(record.relayUrl, record);
   } catch (error) {
@@ -216,7 +212,7 @@ export async function tryAutoRejoin(): Promise<boolean> {
   }
   clearTimeout(waiting);
   hideReconnectScreen();
-  ui.showText(coopText("connecting", "Connecting…"), null, undefined, null, false);
+  ui.showText(coopText("connecting", "Connecting…"), { prompt: false });
 
   const overlay = createSettingsOverlayPort(settings);
   try {
@@ -256,13 +252,9 @@ export async function tryAutoRejoin(): Promise<boolean> {
       session.timing["handshakeAt"] = Date.now();
       session.awaitingReload = true;
       // the host sends the wave start; `installResync` applies it as soon as it arrives
-      ui.showText(
-        coopText("waitingForResume", "Waiting for {{partner}}…", { partner: established.link.partnerName }),
-        null,
-        undefined,
-        null,
-        false,
-      );
+      ui.showText(coopText("waitingForResume", "Waiting for {{partner}}…", { partner: established.link.partnerName }), {
+        prompt: false,
+      });
     }
   } catch (error) {
     overlay.remove();
@@ -302,15 +294,16 @@ function offerToDelete(reason: string, callbacks: CoopTitleCallbacks, file: numb
   void ui.setMode(UiMode.MESSAGE).then(() =>
     ui.showText(
       coopText("slotUnusable", "This saved co-op run can't be continued: {{reason}} Delete it?", { reason }),
-      null,
-      () =>
-        ui.setModeWithoutClear(UiMode.CONFIRM, {
-          yesHandler: () => {
-            removeCoopSlot(file);
-            callbacks.onCancel();
-          },
-          noHandler: () => callbacks.onCancel(),
-        }),
+      {
+        callback: () =>
+          ui.setModeWithoutClear(UiMode.CONFIRM, {
+            yesHandler: () => {
+              removeCoopSlot(file);
+              callbacks.onCancel();
+            },
+            noHandler: () => callbacks.onCancel(),
+          }),
+      },
     ),
   );
 }

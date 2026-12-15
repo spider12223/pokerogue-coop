@@ -101,7 +101,7 @@ describe("Co-op: the save files (D19)", () => {
     await game.classicMode.startBattle(SpeciesId.BULBASAUR);
     session = JSON.stringify(game.scene.gameData.getSessionSaveData());
     texts = [];
-    vi.spyOn(game.scene.ui, "showText").mockImplementation((text, _delay, callback) => {
+    vi.spyOn(game.scene.ui, "showText").mockImplementation((text, { callback } = {}) => {
       texts.push(text);
       callback?.();
     });

@@ -84,6 +84,7 @@ import type {
   VoucherCounts,
   VoucherUnlocks,
 } from "#types/save-data";
+import type { VersionString } from "#types/save-migrators";
 import type { StarterSpeciesId } from "#types/starter-species-id";
 import type { ConfirmModeConfig } from "#types/ui-types";
 import { RUN_HISTORY_LIMIT } from "#ui/run-history-ui-handler";
@@ -128,6 +129,12 @@ export class GameData {
   public eggPity: number[];
   public unlockPity: number[];
 
+  /**
+   * A record tracking which migrators have been applied to the save data,
+   * timestamped by the date in Unix milliseconds.
+   * @remarks
+   * Used for backend server validation.
+   */
   public appliedMigrators: AppliedMigrators = {};
 
   /**
@@ -184,7 +191,7 @@ export class GameData {
       voucherUnlocks: this.voucherUnlocks,
       voucherCounts: this.voucherCounts,
       eggs: this.eggs.map(e => new EggData(e)),
-      gameVersion: globalScene.game.config.gameVersion,
+      gameVersion: globalScene.game.config.gameVersion as VersionString,
       timestamp: Date.now(),
       eggPity: this.eggPity.slice(0),
       unlockPity: this.unlockPity.slice(0),
@@ -341,11 +348,11 @@ export class GameData {
 
     if (typeof saveDataOrErr === "number" || !saveDataOrErr || saveDataOrErr.length === 0 || saveDataOrErr[0] !== "{") {
       if (saveDataOrErr === 404) {
-        globalScene.phaseManager.queueMessage(ErrorMessages.DATA_NOT_FOUND, null, true);
+        globalScene.phaseManager.queueMessage(ErrorMessages.DATA_NOT_FOUND, { prompt: true });
         return true;
       }
       if (typeof saveDataOrErr === "string" && saveDataOrErr.includes("Too many connections")) {
-        globalScene.phaseManager.queueMessage(ErrorMessages.TOO_MANY_CONNECTIONS, null, true);
+        globalScene.phaseManager.queueMessage(ErrorMessages.TOO_MANY_CONNECTIONS, { prompt: true });
         return false;
       }
       return false;
@@ -471,7 +478,7 @@ export class GameData {
         localStorage.setItem(lsItemKey, "");
       }
 
-      if (!isDev && !isBeta && compareVersions(systemData.gameVersion, version) === 1) {
+      if (!isDev && !isBeta && compareVersions(systemData.gameVersion, version as VersionString) === 1) {
         await globalScene.ui.setMode(UiMode.ALERT_MODAL, ErrorMessages.GAME_OUT_OF_DATE);
 
         globalScene.time.delayedCall(fixedInt(1000), () => {
@@ -827,7 +834,7 @@ export class GameData {
         globalScene.currentBattle.battleType === BattleType.TRAINER
           ? new TrainerData(globalScene.currentBattle.trainer)
           : null,
-      gameVersion: globalScene.game.config.gameVersion,
+      gameVersion: globalScene.game.config.gameVersion as VersionString,
       timestamp: Date.now(),
       challenges: globalScene.gameMode.challenges.map(c => new ChallengeData(c)),
       mysteryEncounterType: globalScene.currentBattle.mysteryEncounter?.encounterType ?? -1,
@@ -1402,7 +1409,10 @@ export class GameData {
   public importData(dataType: GameDataType, slotId = 0, confirmWindowXOffset?: number): void {
     // Co-op: an import reloads the page, which would end the co-op session
     if (isCoop()) {
-      globalScene.ui.showText(importInCoopText(), null, () => globalScene.ui.showText("", 0), fixedInt(1500));
+      globalScene.ui.showText(importInCoopText(), {
+        callback: () => globalScene.ui.showText("", { delay: 0 }),
+        callbackDelay: fixedInt(1500),
+      });
       return;
     }
     const dataKey = `${getDataTypeKey(dataType, slotId)}_${loggedInUser?.username}`;
@@ -1478,7 +1488,10 @@ export class GameData {
         return e => {
           // Co-op: a session may have begun while the file was being picked (the import reloads the page)
           if (isCoop()) {
-            globalScene.ui.showText(importInCoopText(), null, () => globalScene.ui.showText("", 0), fixedInt(1500));
+            globalScene.ui.showText(importInCoopText(), {
+              callback: () => globalScene.ui.showText("", { delay: 0 }),
+              callbackDelay: fixedInt(1500),
+            });
             return;
           }
           let valid = false;
@@ -1541,12 +1554,18 @@ export class GameData {
           }
 
           const displayError = (error: string) =>
-            globalScene.ui.showText(error, null, () => globalScene.ui.showText("", 0), fixedInt(1500));
+            globalScene.ui.showText(error, {
+              callback: () => globalScene.ui.showText("", { delay: 0 }),
+              callbackDelay: fixedInt(1500),
+            });
 
           if (!valid) {
             if (refusal !== null) {
               // Longer than the usual line: it says which file to bring instead
-              return globalScene.ui.showText(refusal, null, () => globalScene.ui.showText("", 0), fixedInt(5000));
+              return globalScene.ui.showText(refusal, {
+                callback: () => globalScene.ui.showText("", { delay: 0 }),
+                callbackDelay: fixedInt(5000),
+              });
             }
             return displayError(i18next.t("menuUiHandler:importCorrupt", { dataName }));
           }
@@ -1557,7 +1576,10 @@ export class GameData {
               // Co-op: nothing is written, and the page is not reloaded, once a session has begun
               if (isCoop()) {
                 globalScene.ui.revertMode();
-                globalScene.ui.showText(importInCoopText(), null, () => globalScene.ui.showText("", 0), fixedInt(1500));
+                globalScene.ui.showText(importInCoopText(), {
+                  callback: () => globalScene.ui.showText("", { delay: 0 }),
+                  callbackDelay: fixedInt(1500),
+                });
                 return;
               }
               localStorage.setItem(dataKey, encrypt(dataStr, bypassLogin));
@@ -1594,14 +1616,15 @@ export class GameData {
             },
             noHandler: () => {
               globalScene.ui.revertMode();
-              globalScene.ui.showText("", 0);
+              globalScene.ui.showText("", { delay: 0 });
             },
             xOffset: confirmWindowXOffset,
           };
           showImportNotes(notes, () =>
-            globalScene.ui.showText(i18next.t("menuUiHandler:confirmImport", { dataName }), null, () => {
-              globalScene.ui.setOverlayMode(UiMode.CONFIRM, importDataConfirmOptions);
-            }),
+            globalScene.ui.showText(
+              i18next.t("menuUiHandler:confirmImport", { dataName }), //
+              { callback: () => globalScene.ui.setOverlayMode(UiMode.CONFIRM, importDataConfirmOptions) },
+            ),
           );
         };
       })((ev.target as any).files[0]);
@@ -1871,11 +1894,8 @@ export class GameData {
     // TODO: Remove and replace with a simpler check if the return value is found to be unnecessary
     return new Promise(resolve =>
       globalScene.ui.showText(
-        i18next.t("battle:addedAsAStarter", { pokemonName: species.name }),
-        null,
-        async () => resolve(await checkPrevolution(true)),
-        null,
-        true,
+        i18next.t("battle:addedAsAStarter", { pokemonName: species.name }), //
+        { callback: async () => resolve(await checkPrevolution(true)), prompt: true },
       ),
     );
   }
@@ -1976,7 +1996,7 @@ export class GameData {
         ? i18next.t("egg:rareEggMoveUnlock", { moveName })
         : i18next.t("egg:eggMoveUnlock", { moveName });
 
-    return new Promise(resolve => globalScene.ui.showText(message, null, () => resolve(true), null, true));
+    return new Promise(resolve => globalScene.ui.showText(message, { callback: () => resolve(true), prompt: true }));
   }
 
   /** Return whether the root species of a given `PokemonSpecies` has been unlocked in the dex */

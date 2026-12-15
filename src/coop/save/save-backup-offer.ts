@@ -76,32 +76,30 @@ export function offerSaveBackup(localSaves = bypassLogin): Promise<void> {
           "backupOffer",
           "Your save is only in this browser: clearing cookies or site data deletes it. Download a backup?",
         ),
-        null,
-        () =>
-          ui.setModeWithoutClear(UiMode.CONFIRM, {
-            yesHandler: () => {
-              keepStorage();
-              void ui.setMode(UiMode.MESSAGE).then(async () => {
-                const saved = await gameData.tryExportData(GameDataType.SYSTEM);
-                if (saved) {
-                  noteBackup(storage, clock(), gameData.gameStats.playTime);
-                }
-                ui.showText(
-                  saved
-                    ? coopText("backupSaved", "Saved to your downloads. To restore it: Manage Data > Import Data.")
-                    : coopText("backupFailed", "The backup could not be made. Try Manage Data > Export Data."),
-                  null,
-                  close,
-                  null,
-                  true,
-                );
-              });
-            },
-            noHandler: () => {
-              snoozeBackup(storage, clock());
-              void ui.setMode(UiMode.MESSAGE).then(close);
-            },
-          }),
+        {
+          callback: () =>
+            ui.setModeWithoutClear(UiMode.CONFIRM, {
+              yesHandler: () => {
+                keepStorage();
+                void ui.setMode(UiMode.MESSAGE).then(async () => {
+                  const saved = await gameData.tryExportData(GameDataType.SYSTEM);
+                  if (saved) {
+                    noteBackup(storage, clock(), gameData.gameStats.playTime);
+                  }
+                  ui.showText(
+                    saved
+                      ? coopText("backupSaved", "Saved to your downloads. To restore it: Manage Data > Import Data.")
+                      : coopText("backupFailed", "The backup could not be made. Try Manage Data > Export Data."),
+                    { callback: close, prompt: true },
+                  );
+                });
+              },
+              noHandler: () => {
+                snoozeBackup(storage, clock());
+                void ui.setMode(UiMode.MESSAGE).then(close);
+              },
+            }),
+        },
       ),
     );
   });

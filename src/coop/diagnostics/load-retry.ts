@@ -47,6 +47,17 @@ export interface DownloadLoader {
 /** Phaser's event for a file that failed (`Phaser.Loader.Events.FILE_LOAD_ERROR`) */
 const FILE_LOAD_ERROR = "loaderror";
 
+/** The keys of the files a retry is under way for (an atlas by its own key) */
+const retrying = new Set<string>();
+
+/**
+ * @returns Whether the download of this key failed and is being asked for again: the asset manager waits for it
+ * (`asset-manager.ts`), as the loader's end comes after the retry
+ */
+export function isRetryingDownload(key: string): boolean {
+  return retrying.has(key);
+}
+
 function logRetry(message: string, file: string): void {
   console.warn(`download ${message}: ${file}`);
   coopLog().warn("load", `download ${message}`, { file });
@@ -78,10 +89,12 @@ export function retryFailedDownloads(
     const id = `${again.type} ${again.key} ${again.urls.join(" ")}`;
     const tried = tries.get(id) ?? 1;
     if (tried >= MAX_DOWNLOAD_TRIES) {
+      retrying.delete(again.key);
       log(`gave up after ${MAX_DOWNLOAD_TRIES} tries`, id);
       return;
     }
     tries.set(id, tried + 1);
+    retrying.add(again.key);
     if (whole !== undefined) {
       askedAgain.add(whole);
     }

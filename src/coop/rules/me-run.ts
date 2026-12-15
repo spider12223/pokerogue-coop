@@ -158,7 +158,7 @@ export function showChooserWaiting(what: "option" | "pokemon" = "option"): void 
     (ui.getHandler() as MysteryEncounterUiHandler).setWaitingLine(text);
     return;
   }
-  ui.showText(text, null, undefined, null, false);
+  ui.showText(text, { prompt: false });
 }
 
 /** A waiting player's hint of an encounter (D17): under the options on the encounter's screen, else the message box */
@@ -167,7 +167,7 @@ function showMeWaitingText(text: string): void {
   if (ui.mode === UiMode.MYSTERY_ENCOUNTER) {
     (ui.getHandler() as MysteryEncounterUiHandler).setWaitingLine(text);
   } else if (ui.mode === UiMode.MESSAGE) {
-    ui.showText(text, null, undefined, null, false);
+    ui.showText(text, { prompt: false });
   }
 }
 
@@ -334,7 +334,11 @@ function askMenu(
       },
       onHover: () => {
         onHoverOverCancel?.();
-        showEncounterText(i18next.t("mysteryEncounterMessages:cancelOption"), 0, 0, false);
+        showEncounterText(i18next.t("mysteryEncounterMessages:cancelOption"), {
+          delay: 0,
+          callbackDelay: 0,
+          prompt: false,
+        });
       },
     });
   const config: OptionSelectModeConfig = { options: full, maxOptions: 7, yOffset: 48 };
@@ -531,13 +535,10 @@ export async function askWhoGoes(type: MysteryEncounterType): Promise<Seat | nul
             return true;
           },
         });
-        globalScene.ui.showText(
-          coopText("meWhoGoes", "Only one Pokémon can take part in this. Who goes?"),
-          null,
-          () => globalScene.ui.setModeWithoutClear(UiMode.OPTION_SELECT, { options, yOffset: 48 }),
-          null,
-          false,
-        );
+        globalScene.ui.showText(coopText("meWhoGoes", "Only one Pokémon can take part in this. Who goes?"), {
+          callback: () => globalScene.ui.setModeWithoutClear(UiMode.OPTION_SELECT, { options, yOffset: 48 }),
+          prompt: false,
+        });
       }),
   );
   if (choice.seat !== null) {

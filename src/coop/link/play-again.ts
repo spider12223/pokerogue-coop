@@ -89,7 +89,7 @@ export function askPlayAgain(): Promise<void> {
   if (session === null || link === null || link.isClosed || partnerAnswer === null || partnerAnswer.gone) {
     // No partner to play again with: the line of a run's end, as before
     endAnswer();
-    return new Promise(resolve => ui.showText(ended, null, () => resolve(), fixedInt(LINE_MS)));
+    return new Promise(resolve => ui.showText(ended, { callback: () => resolve(), callbackDelay: fixedInt(LINE_MS) }));
   }
   const partner = session.partnerName;
   const couldNot = coopText("againFailed", "Could not start a new game with {{partner}}.", { partner });
@@ -123,24 +123,23 @@ export function askPlayAgain(): Promise<void> {
         return;
       }
       // As the end line used to be: read, then the title screen, with no press needed
-      void ui.setMode(UiMode.MESSAGE).then(() => ui.showText(message, null, () => resolve(), fixedInt(LINE_MS)));
+      void ui
+        .setMode(UiMode.MESSAGE)
+        .then(() => ui.showText(message, { callback: () => resolve(), callbackDelay: fixedInt(LINE_MS) }));
     };
 
     const menu = (text: string, options: OptionSelectItem[]): void => {
       void ui.setMode(UiMode.MESSAGE).then(() =>
-        ui.showText(
-          text,
-          null,
-          () =>
+        ui.showText(text, {
+          callback: () =>
             ui.setOverlayMode(UiMode.OPTION_SELECT, {
               options,
               yOffset: 48,
               inputDelay: 500,
               blockCancelButton: true,
             }),
-          null,
-          false,
-        ),
+          prompt: false,
+        }),
       );
     };
 
@@ -175,13 +174,9 @@ export function askPlayAgain(): Promise<void> {
       void ui
         .setMode(UiMode.MESSAGE)
         .then(() =>
-          ui.showText(
-            coopText("againStarting", "Starting a new game with {{partner}}…", { partner }),
-            null,
-            undefined,
-            null,
-            false,
-          ),
+          ui.showText(coopText("againStarting", "Starting a new game with {{partner}}…", { partner }), {
+            prompt: false,
+          }),
         );
       if (session.isHost) {
         const players: PlayerCount = ofThree && wanting().length === 2 ? 3 : 2;
@@ -257,13 +252,9 @@ export function askPlayAgain(): Promise<void> {
         bothWant();
       } else if (partnerAnswer.want === true && mine === null) {
         // The menu stays; its line says the partner is in
-        ui.showText(
-          coopText("againPartnerWants", "{{ended}}. {{partner}} wants to play again!", { ended, partner }),
-          null,
-          undefined,
-          null,
-          false,
-        );
+        ui.showText(coopText("againPartnerWants", "{{ended}}. {{partner}} wants to play again!", { ended, partner }), {
+          prompt: false,
+        });
       }
     };
     /** The host of three (D40): once every guest answered (or left), a new game with those who want it */

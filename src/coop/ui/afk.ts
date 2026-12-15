@@ -135,7 +135,7 @@ export class AfkWatcher {
     if (this.options.showText !== undefined) {
       this.options.showText(text);
     } else if (globalScene.ui.mode === UiMode.MESSAGE) {
-      globalScene.ui.showText(text, null, undefined, null, false);
+      globalScene.ui.showText(text, { prompt: false });
       // It goes with the wait (D17)
       noteWaitingLine(text);
     }
@@ -223,7 +223,7 @@ export async function showTookOver(taker: Seat): Promise<void> {
   ui.clearScreensUnder();
   await ui.setMode(UiMode.MESSAGE);
   await new Promise<void>(resolve => {
-    ui.showText(tookOverText(taker), null, resolve, 1800);
+    ui.showText(tookOverText(taker), { callback: resolve, callbackDelay: 1800 });
     // A line shown over this one drops its callback: the decision must not wait for it
     globalScene.time.delayedCall(3500, resolve);
   });

@@ -213,7 +213,7 @@ export function returnToTitle(message: string | null): void {
     go();
     return;
   }
-  void ui.setMode(UiMode.MESSAGE).then(() => ui.showText(message, null, go, null, true));
+  void ui.setMode(UiMode.MESSAGE).then(() => ui.showText(message, { callback: go, prompt: true }));
 }
 
 registerLeaveHandler(() => returnToTitle(null));
@@ -300,10 +300,7 @@ function reportFromTitle(callbacks: CoopTitleCallbacks): void {
               "reportSavedTitle",
               "The report was saved to your downloads. Please send the file to whoever looks after the game.",
             ),
-      null,
-      () => callbacks.onCancel(),
-      null,
-      true,
+      { callback: () => callbacks.onCancel(), prompt: true },
     );
   });
 }
@@ -319,13 +316,13 @@ function importFromTitle(callbacks: CoopTitleCallbacks): void {
     ui.showText(
       // (">", not an arrow: the game's font has none)
       coopText("importHowTo", "On pokerogue.net: Menu > Manage Data > Export Data. Then choose that file here."),
-      null,
-      () => {
-        globalScene.gameData.importData(GameDataType.SYSTEM);
-        showCoopTitleMenu(callbacks);
+      {
+        callback: () => {
+          globalScene.gameData.importData(GameDataType.SYSTEM);
+          showCoopTitleMenu(callbacks);
+        },
+        prompt: true,
       },
-      null,
-      true,
     ),
   );
 }
@@ -472,25 +469,26 @@ export function askPlayers(callbacks: CoopTitleCallbacks, chosen: (players: Play
   });
   // Out of the co-op menu first: it clears itself once the entry that led here returns, and would take this one with it
   void ui.setMode(UiMode.MESSAGE).then(() =>
-    ui.showText(coopText("howManyPlayers", "How many players?"), null, () =>
-      showMenu({
-        options: [
-          option(2, coopText("twoPlayers", "2 players")),
-          option(3, coopText("threePlayers", "3 players (Beta)")),
-          {
-            label: i18next.t("menu:cancel"),
-            handler: () => {
-              void ui.setMode(UiMode.MESSAGE).then(() => {
-                ui.clearText();
-                showCoopTitleMenu(callbacks);
-              });
-              return true;
+    ui.showText(coopText("howManyPlayers", "How many players?"), {
+      callback: () =>
+        showMenu({
+          options: [
+            option(2, coopText("twoPlayers", "2 players")),
+            option(3, coopText("threePlayers", "3 players (Beta)")),
+            {
+              label: i18next.t("menu:cancel"),
+              handler: () => {
+                void ui.setMode(UiMode.MESSAGE).then(() => {
+                  ui.clearText();
+                  showCoopTitleMenu(callbacks);
+                });
+                return true;
+              },
             },
-          },
-        ],
-        yOffset: 48,
-      }),
-    ),
+          ],
+          yOffset: 48,
+        }),
+    }),
   );
 }
 
@@ -522,31 +520,32 @@ function askRunMode(
   });
   // Out of the co-op menu first: it clears itself once the entry that led here returns, and would take this one with it
   void ui.setMode(UiMode.MESSAGE).then(() =>
-    ui.showText(i18next.t("menu:selectGameMode"), null, () =>
-      showMenu({
-        options: [
-          option("classic"),
-          option("endless"),
-          // (Hardcore's toggles are picked once everyone has joined, D55)
-          ...(withChallenge ? [option("challenge"), option("hardcore")] : []),
-          {
-            label: i18next.t("menu:cancel"),
-            handler: () => {
-              void ui.setMode(UiMode.MESSAGE).then(() => {
-                ui.clearText();
-                if (back === undefined) {
-                  showCoopTitleMenu(callbacks);
-                } else {
-                  back();
-                }
-              });
-              return true;
+    ui.showText(i18next.t("menu:selectGameMode"), {
+      callback: () =>
+        showMenu({
+          options: [
+            option("classic"),
+            option("endless"),
+            // (Hardcore's toggles are picked once everyone has joined, D55)
+            ...(withChallenge ? [option("challenge"), option("hardcore")] : []),
+            {
+              label: i18next.t("menu:cancel"),
+              handler: () => {
+                void ui.setMode(UiMode.MESSAGE).then(() => {
+                  ui.clearText();
+                  if (back === undefined) {
+                    showCoopTitleMenu(callbacks);
+                  } else {
+                    back();
+                  }
+                });
+                return true;
+              },
             },
-          },
-        ],
-        yOffset: 48,
-      }),
-    ),
+          ],
+          yOffset: 48,
+        }),
+    }),
   );
 }
 
@@ -596,7 +595,7 @@ export function showFailure(error: unknown, callbacks: CoopTitleCallbacks, messa
   leaveCoop();
   const { ui } = globalScene;
   ui.setMode(UiMode.MESSAGE);
-  ui.showText(message ?? describeCoopError(error), null, () => callbacks.onCancel(), null, true);
+  ui.showText(message ?? describeCoopError(error), { callback: () => callbacks.onCancel(), prompt: true });
 }
 
 /**
@@ -626,10 +625,7 @@ export function showJoinCode(code: string, cancel: () => void, waiting?: string,
                       copied
                         ? coopText("inviteCopied", "Copied the invite link. Waiting for your partner…")
                         : coopText("codeNotCopied", "Could not copy. Your join code is {{code}}.", { code }),
-                      null,
-                      undefined,
-                      null,
-                      false,
+                      { prompt: false },
                     );
                   });
                   return true;
@@ -646,10 +642,7 @@ export function showJoinCode(code: string, cancel: () => void, waiting?: string,
                 copied
                   ? coopText("codeCopied", "Copied {{code}}. Waiting for your partner…", { code })
                   : coopText("codeNotCopied", "Could not copy. Your join code is {{code}}.", { code }),
-                null,
-                undefined,
-                null,
-                false,
+                { prompt: false },
               );
             });
             return true;
@@ -657,20 +650,22 @@ export function showJoinCode(code: string, cancel: () => void, waiting?: string,
         },
       ]
     : [];
-  ui.showText(waiting, null, () => {
-    ui.setOverlayMode(UiMode.OPTION_SELECT, {
-      options: [
-        ...copyOption,
-        {
-          label: i18next.t("menu:cancel"),
-          handler: () => {
-            cancel();
-            return true;
+  ui.showText(waiting, {
+    callback: () => {
+      ui.setOverlayMode(UiMode.OPTION_SELECT, {
+        options: [
+          ...copyOption,
+          {
+            label: i18next.t("menu:cancel"),
+            handler: () => {
+              cancel();
+              return true;
+            },
           },
-        },
-      ],
-      yOffset: 48,
-    });
+        ],
+        yOffset: 48,
+      });
+    },
   });
 }
 
@@ -833,7 +828,7 @@ async function enterLobby(session: CoopSession, link: CoopLink, callbacks: CoopT
   }
   globalScene.ui.setMode(UiMode.MESSAGE);
   // The battle message box, whatever the screen is, and its typing too: else "Connecting…" shows again when the run starts
-  globalScene.ui.getMessageHandler().showText("", 0);
+  globalScene.ui.getMessageHandler().showText("", { delay: 0 });
   // No emotes on the starter select: the button comes back with the first battle
   setTouchEmoteVisible(false);
   callbacks.onConnected();
@@ -981,7 +976,7 @@ function rosterComplete(link: CoopLink): Promise<boolean> {
   return new Promise(resolve => {
     const show = (): void => {
       ui.setMode(UiMode.MESSAGE);
-      ui.showText(coopText("waitingForPlayersGuest", "Waiting for players:"), 0, undefined, null, false);
+      ui.showText(coopText("waitingForPlayersGuest", "Waiting for players:"), { delay: 0, prompt: false });
       showPlayersLine(playersLine(link.knownNames, true));
     };
     const stops = [
@@ -1065,10 +1060,7 @@ export async function joinGame(
         coopText("waitingForResume", "Waiting for {{partner}} to load the saved game…", {
           partner: established.link.partnerName,
         }),
-        null,
-        undefined,
-        null,
-        false,
+        { prompt: false },
       );
       return;
     }
@@ -1168,7 +1160,7 @@ async function findPartner(
   };
   const draw = (): void => {
     if (!cancelled && !settled) {
-      ui.showText(line(), 0, undefined, null, false);
+      ui.showText(line(), { delay: 0, prompt: false });
     }
   };
   const ticker = setInterval(() => {

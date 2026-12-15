@@ -86,7 +86,6 @@ async function refresh(pokemon: Pokemon, reloadSprite = false): Promise<void> {
     pokemon.hp = Math.max(1, Math.min(pokemon.getMaxHp(), Math.round(pokemon.getMaxHp() * ratio)));
   }
   if (reloadSprite) {
-    pokemon.updateFusionPalette();
     await pokemon.loadAssets(false);
     if (pokemon.isOnField()) {
       pokemon.playAnim();

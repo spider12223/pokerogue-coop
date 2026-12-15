@@ -197,8 +197,9 @@ describe("Co-op: AFK and take over in a linked run (D17)", () => {
       const pokemon = game.scene.getPlayerParty().find(p => ownerOf(p) === "guest")!;
       const evolution = speciesDataRegistry.getEvolutions(pokemon.species.speciesId)[0];
       const phase = new EvolutionPhase(pokemon, evolution, 5);
-      (phase as unknown as { evolutionHandler: { cancelled: boolean } }).evolutionHandler = { cancelled: false };
-      const resolving = (phase as unknown as { resolveCancelled(): Promise<boolean> }).resolveCancelled();
+      const resolving = (
+        phase as unknown as { resolveCancelled(stoppedHere: boolean): Promise<boolean> }
+      ).resolveCancelled(false);
 
       await takeOver(r);
 
@@ -214,7 +215,7 @@ describe("Co-op: AFK and take over in a linked run (D17)", () => {
     it("egg summary: closes it for a guest who does not, and the run goes on (D30)", async () => {
       const r = await start({ policy: { auto: ["TURN_COMMANDS", "SIDE_ACTION"], eggsSeen: () => false } });
       const decisions = decisionsOf(r);
-      for (;;) {
+      while (true) {
         await advanceTo(r.ctx, ["CommandPhase"]);
         queueTurnCommands(r.ctx);
         if ((await advanceTo(r.ctx, ["TurnInitPhase", "EggSummaryPhase"])) === "EggSummaryPhase") {
@@ -362,7 +363,7 @@ describe("Co-op: AFK and take over in a linked run (D17)", () => {
     const { game } = r.ctx;
     const texts = textsOf(r);
     // to this player's own command menu: the phase of the partner's slot ends at once
-    for (;;) {
+    while (true) {
       await advanceTo(r.ctx, ["CommandPhase"]);
       const phase = game.scene.phaseManager.getCurrentPhase();
       if (

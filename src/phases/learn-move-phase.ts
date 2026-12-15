@@ -20,6 +20,7 @@ import { PlayerPartyMemberPokemonPhase } from "#phases/player-party-member-pokem
 import type { ConfirmModeConfig } from "#types/ui-types";
 import { EvolutionSceneUiHandler } from "#ui/evolution-scene-ui-handler";
 import { SummaryUiMode } from "#ui/summary-ui-handler";
+import { fixedInt } from "#utils/common";
 import i18next from "i18next";
 
 export class LearnMovePhase extends PlayerPartyMemberPokemonPhase {
@@ -97,10 +98,7 @@ export class LearnMovePhase extends PlayerPartyMemberPokemonPhase {
             pokemonName: getPokemonNameWithAffix(pokemon),
             moveName: move.name,
           }),
-          null,
-          undefined,
-          null,
-          false,
+          { prompt: false },
         );
       },
       isPayload: isLearnMovePayload,
@@ -114,8 +112,7 @@ export class LearnMovePhase extends PlayerPartyMemberPokemonPhase {
               pokemonName: getPokemonNameWithAffix(pokemon),
               moveName: move.name,
             }),
-            undefined,
-            true,
+            { prompt: true },
           );
           this.end();
           return;
@@ -146,17 +143,17 @@ export class LearnMovePhase extends PlayerPartyMemberPokemonPhase {
         ui.setModeWithoutClear(UiMode.CONFIRM, { yesHandler: () => resolve(true), noHandler: () => resolve(false) });
       });
 
-    for (;;) {
+    while (true) {
       const preQText = [
         i18next.t("battle:learnMovePrompt", { pokemonName, moveName }),
         i18next.t("battle:learnMoveLimitReached", { pokemonName }),
       ].join("$");
       await ui.showTextPromise(preQText);
-      await ui.showTextPromise(i18next.t("battle:learnMoveReplaceQuestion", { moveName }), undefined, false);
+      await ui.showTextPromise(i18next.t("battle:learnMoveReplaceQuestion", { moveName }), { prompt: false });
 
       if (await confirm()) {
         ui.setMode(this.messageMode);
-        await ui.showTextPromise(i18next.t("battle:learnMoveForgetQuestion"), undefined, true);
+        await ui.showTextPromise(i18next.t("battle:learnMoveForgetQuestion"), { prompt: true });
         const moveIndex = await new Promise<number>(resolve => {
           ui.setModeWithoutClear(UiMode.SUMMARY, pokemon, SummaryUiMode.LEARN_MOVE, move, resolve);
         });
@@ -169,7 +166,7 @@ export class LearnMovePhase extends PlayerPartyMemberPokemonPhase {
       if (!settings.general.levelMoveConfirmation) {
         return null;
       }
-      await ui.showTextPromise(i18next.t("battle:learnMoveStopTeaching", { moveName }), undefined, false);
+      await ui.showTextPromise(i18next.t("battle:learnMoveStopTeaching", { moveName }), { prompt: false });
       const stop = await confirm();
       ui.setMode(this.messageMode);
       if (stop) {
@@ -199,7 +196,7 @@ export class LearnMovePhase extends PlayerPartyMemberPokemonPhase {
     const preQText = [learnMovePrompt, moveLimitReached].join("$");
 
     await ui.showTextPromise(preQText);
-    await ui.showTextPromise(shouldReplaceQ, undefined, false);
+    await ui.showTextPromise(shouldReplaceQ, { prompt: false });
 
     const options: ConfirmModeConfig = {
       yesHandler: () => this.forgetMoveProcess(move, pokemon),
@@ -223,8 +220,8 @@ export class LearnMovePhase extends PlayerPartyMemberPokemonPhase {
    * @param Pokemon - The Pokemon learning the move
    */
   private async forgetMoveProcess(move: Move, pokemon: Pokemon): Promise<void> {
-    globalScene.ui.setMode(this.messageMode);
-    await globalScene.ui.showTextPromise(i18next.t("battle:learnMoveForgetQuestion"), undefined, true);
+    await globalScene.ui.setMode(this.messageMode);
+    await globalScene.ui.showTextPromise(i18next.t("battle:learnMoveForgetQuestion"));
     await globalScene.ui.setModeWithoutClear(
       UiMode.SUMMARY,
       pokemon,
@@ -239,9 +236,8 @@ export class LearnMovePhase extends PlayerPartyMemberPokemonPhase {
           pokemonName: getPokemonNameWithAffix(pokemon),
           moveName: pokemon.moveset[moveIndex]!.getName(),
         });
-        const fullText = [i18next.t("battle:countdownPoof"), forgetSuccessText, i18next.t("battle:learnMoveAnd")].join(
-          "$",
-        );
+        const fullText = //
+          [i18next.t("battle:countdownPoof"), forgetSuccessText, i18next.t("battle:learnMoveAnd")].join("$");
         globalScene.ui.setMode(this.messageMode).then(() => this.learnMove(moveIndex, move, pokemon, fullText));
       },
     );
@@ -265,17 +261,17 @@ export class LearnMovePhase extends PlayerPartyMemberPokemonPhase {
 
     if (!settings.general.levelMoveConfirmation) {
       await ui.setMode(this.messageMode);
-      await ui.showTextPromise(i18next.t("battle:learnMoveNotLearned", { pokemonName, moveName }), undefined, true);
+      await ui.showTextPromise(i18next.t("battle:learnMoveNotLearned", { pokemonName, moveName }));
       this.end();
       return;
     }
 
-    await ui.showTextPromise(i18next.t("battle:learnMoveStopTeaching", { moveName }), undefined, false);
+    await ui.showTextPromise(i18next.t("battle:learnMoveStopTeaching", { moveName }), { prompt: false });
 
     const options: ConfirmModeConfig = {
       yesHandler: () => {
         ui.setMode(this.messageMode);
-        ui.showTextPromise(i18next.t("battle:learnMoveNotLearned", { pokemonName, moveName }), undefined, true) //
+        ui.showTextPromise(i18next.t("battle:learnMoveNotLearned", { pokemonName, moveName })) //
           .then(() => this.end());
       },
       noHandler: () => {
@@ -320,28 +316,27 @@ export class LearnMovePhase extends PlayerPartyMemberPokemonPhase {
         audioManager.playSound("se/buy");
       }
     }
+
     pokemon.setMove(index, this.moveId);
-    initMoveAnim(this.moveId).then(() => {
-      loadMoveAnimAssets([this.moveId], true);
-    });
-    globalScene.ui.setMode(this.messageMode);
+    await initMoveAnim(this.moveId);
+    await loadMoveAnimAssets([this.moveId]);
+
+    await globalScene.ui.setMode(this.messageMode);
+
+    if (textMessage) {
+      await globalScene.ui.showTextPromise(textMessage);
+    }
+
+    audioManager.playSound("se/level_up_fanfare");
+
     const learnMoveText = i18next.t("battle:learnMove", {
       pokemonName: getPokemonNameWithAffix(pokemon),
       moveName: move.name,
     });
-    if (textMessage) {
-      await globalScene.ui.showTextPromise(textMessage);
-    }
-    audioManager.playSound("se/level_up_fanfare"); // Sound loaded into game as is
-    globalScene.ui.showText(
-      learnMoveText,
-      null,
-      () => {
-        globalScene.triggerPokemonFormChange(pokemon, SpeciesFormChangeMoveLearnedTrigger, true);
-        this.end();
-      },
-      this.messageMode === UiMode.EVOLUTION_SCENE ? 1000 : undefined,
-      true,
-    );
+    await globalScene.ui.showTextPromise(learnMoveText);
+
+    globalScene.triggerPokemonFormChange(pokemon, SpeciesFormChangeMoveLearnedTrigger, true);
+
+    globalScene.time.delayedCall(this.messageMode === UiMode.EVOLUTION_SCENE ? fixedInt(1000) : 0, () => this.end());
   }
 }

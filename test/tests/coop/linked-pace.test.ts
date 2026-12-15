@@ -75,7 +75,7 @@ describe("Co-op: pacing in a linked run (D27)", () => {
   /** Show a line that waits for a press; resolves when it closes */
   function showLine(r: LinkedRun, text: string): { closed: () => boolean } {
     let closed = false;
-    r.ctx.game.scene.ui.getMessageHandler().showText(text, 0, () => (closed = true), null, true);
+    r.ctx.game.scene.ui.getMessageHandler().showText(text, { delay: 0, callback: () => (closed = true), prompt: true });
     return { closed: () => closed };
   }
 
@@ -124,7 +124,7 @@ describe("Co-op: pacing in a linked run (D27)", () => {
     const handler = r.ctx.game.scene.ui.getMessageHandler();
     let closed = false;
     // The usual typing delay: the line still shows at once
-    handler.showText("Bulbasaur grew to Lv. 6!", null, () => (closed = true), null, true);
+    handler.showText("Bulbasaur grew to Lv. 6!", { callback: () => (closed = true), prompt: true });
     expect(handler.message.text).toContain("Bulbasaur grew to Lv. 6!");
     await vi.waitUntil(() => closed, { timeout: 2000, interval: 20 });
   });
@@ -195,7 +195,7 @@ describe("Co-op: pacing in a linked run (D27)", () => {
 
     const handler = r.ctx.game.scene.ui.getMessageHandler();
     let closed = false;
-    handler.showText("Squirtle used Tackle!", null, () => (closed = true), null, true);
+    handler.showText("Squirtle used Tackle!", { callback: () => (closed = true), prompt: true });
     expect(handler.message.text).toContain("Squirtle used Tackle!");
     await vi.waitUntil(() => closed, { timeout: 2000, interval: 20 });
   });

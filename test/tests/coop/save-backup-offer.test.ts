@@ -39,7 +39,7 @@ describe("Co-op: the backup offer on the title screen", () => {
     gameData.gameStats.playTime = 2 * BACKUP_AFTER_PLAY_S;
     shown = [];
     confirm = undefined;
-    vi.spyOn(ui, "showText").mockImplementation((text, _delay, callback) => {
+    vi.spyOn(ui, "showText").mockImplementation((text, { callback } = {}) => {
       shown.push(text);
       callback?.();
     });
@@ -131,7 +131,7 @@ describe("Co-op: the backup offer right after another screen", () => {
     await game.runToTitle();
     game.onNextPrompt("TitlePhase", UiMode.TITLE, () => {
       const title = game.scene.phaseManager.getCurrentPhase() as TitlePhase;
-      title.gameMode = GameModes.CLASSIC;
+      (title as unknown as { gameMode: GameModes }).gameMode = GameModes.CLASSIC;
       title.end();
     });
     game.onNextPrompt("SelectStarterPhase", UiMode.STARTER_SELECT, () => {});

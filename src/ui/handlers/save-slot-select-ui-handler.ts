@@ -15,6 +15,7 @@ import type {
   OptionSelectItem,
   OptionSelectModeConfig,
   SaveSlotSelectCallback,
+  ShowTextOptions,
 } from "#types/ui-types";
 import { MessageUiHandler } from "#ui/message-ui-handler";
 import {
@@ -260,7 +261,7 @@ export class SaveSlotSelectUiHandler extends MessageUiHandler {
                                 this.setScrollCursor(0);
                                 this.setCursor(0);
                                 ui.revertMode();
-                                ui.showText("", 0);
+                                ui.showText("", { delay: 0 });
                               }
                             });
                           },
@@ -292,12 +293,12 @@ export class SaveSlotSelectUiHandler extends MessageUiHandler {
                       this.setScrollCursor(0);
                       this.setCursor(0);
                       ui.revertMode();
-                      ui.showText("", 0);
+                      ui.showText("", { delay: 0 });
                     });
                 },
                 noHandler: () => {
                   ui.revertMode();
-                  ui.showText("", 0);
+                  ui.showText("", { delay: 0 });
                 },
                 yOffset: 29,
                 inputDelay: isBeta || isDev ? 300 : 2000,
@@ -308,9 +309,10 @@ export class SaveSlotSelectUiHandler extends MessageUiHandler {
                 label: i18next.t("saveSlotSelectUiHandler:deleteRun"),
                 handler: () => {
                   ui.revertMode();
-                  ui.showText(i18next.t("saveSlotSelectUiHandler:deleteData"), null, () => {
-                    ui.setOverlayMode(UiMode.CONFIRM, deleteDataConfig);
-                  });
+                  ui.showText(
+                    i18next.t("saveSlotSelectUiHandler:deleteData"), //
+                    { callback: () => ui.setOverlayMode(UiMode.CONFIRM, deleteDataConfig) },
+                  );
                   return true;
                 },
                 keepOpen: false,
@@ -337,7 +339,7 @@ export class SaveSlotSelectUiHandler extends MessageUiHandler {
                 const coop = this.coopFiles !== null;
                 this.saveSlotSelectCallback = null;
                 const closed = ui.revertMode();
-                ui.showText("", 0);
+                ui.showText("", { delay: 0 });
                 const shown = ui.setMode(UiMode.MESSAGE);
                 if (coop) {
                   // Co-op (D19): the new game goes on once the save screen is gone. Closing it and going to the message
@@ -371,7 +373,7 @@ export class SaveSlotSelectUiHandler extends MessageUiHandler {
                 },
                 noHandler: () => {
                   ui.revertMode();
-                  ui.showText("", 0);
+                  ui.showText("", { delay: 0 });
                 },
                 canBypassInputDelay: true,
                 yOffset: 29,
@@ -379,11 +381,8 @@ export class SaveSlotSelectUiHandler extends MessageUiHandler {
               };
 
               ui.showText(
-                coopFiles?.overwriteQuestion ?? i18next.t("saveSlotSelectUiHandler:overwriteData"),
-                null,
-                () => {
-                  ui.setOverlayMode(UiMode.CONFIRM, overwriteDataOptions);
-                },
+                coopFiles?.overwriteQuestion ?? i18next.t("saveSlotSelectUiHandler:overwriteData"), //
+                { callback: () => ui.setOverlayMode(UiMode.CONFIRM, overwriteDataOptions) },
               );
               break;
             }
@@ -392,7 +391,7 @@ export class SaveSlotSelectUiHandler extends MessageUiHandler {
         }
       } else {
         this.saveSlotSelectCallback = null;
-        ui.showText("", 0);
+        ui.showText("", { delay: 0 });
         originalCallback?.(-1);
         success = true;
       }
@@ -472,26 +471,28 @@ export class SaveSlotSelectUiHandler extends MessageUiHandler {
         label: i18next.t("saveSlotSelectUiHandler:deleteRun"),
         handler: () => {
           ui.revertMode();
-          ui.showText(i18next.t("saveSlotSelectUiHandler:deleteData"), null, () => {
-            ui.setOverlayMode(UiMode.CONFIRM, {
-              yesHandler: () => {
-                coopFiles.remove(cursor);
-                this.clearSessionSlots();
-                this.cursorObj = null;
-                this.populateSessionSlots();
-                this.setScrollCursor(0);
-                this.setCursor(0);
-                ui.revertMode();
-                ui.showText("", 0);
-              },
-              noHandler: () => {
-                ui.revertMode();
-                ui.showText("", 0);
-              },
-              yOffset: 29,
-              inputDelay: isBeta || isDev ? 300 : 2000,
-              canBypassInputDelay: true,
-            } satisfies ConfirmModeConfig);
+          ui.showText(i18next.t("saveSlotSelectUiHandler:deleteData"), {
+            callback: () => {
+              ui.setOverlayMode(UiMode.CONFIRM, {
+                yesHandler: () => {
+                  coopFiles.remove(cursor);
+                  this.clearSessionSlots();
+                  this.cursorObj = null;
+                  this.populateSessionSlots();
+                  this.setScrollCursor(0);
+                  this.setCursor(0);
+                  ui.revertMode();
+                  ui.showText("", { delay: 0 });
+                },
+                noHandler: () => {
+                  ui.revertMode();
+                  ui.showText("", { delay: 0 });
+                },
+                yOffset: 29,
+                inputDelay: isBeta || isDev ? 300 : 2000,
+                canBypassInputDelay: true,
+              } satisfies ConfirmModeConfig);
+            },
           });
           return true;
         },
@@ -526,25 +527,21 @@ export class SaveSlotSelectUiHandler extends MessageUiHandler {
     }
   }
 
-  showText(
+  public override showText(
     text: string,
-    delay?: number,
-    callback?: () => void,
-    callbackDelay?: number,
-    prompt?: boolean,
-    promptDelay?: number,
-  ) {
-    super.showText(text, delay, callback, callbackDelay, prompt, promptDelay);
+    { delay, callback, callbackDelay, prompt, promptDelay }: ShowTextOptions = {},
+  ): void {
+    super.showText(text, { delay, callback, callbackDelay, prompt, promptDelay });
 
-    if (text?.indexOf("\n") === -1) {
-      this.saveSlotSelectMessageBox.setSize(318, 28);
-      this.message.setY(-22);
-    } else {
+    if (text.includes("\n")) {
       this.saveSlotSelectMessageBox.setSize(318, 42);
       this.message.setY(-37);
+    } else {
+      this.saveSlotSelectMessageBox.setSize(318, 28);
+      this.message.setY(-22);
     }
 
-    this.saveSlotSelectMessageBoxContainer.setVisible(text?.length > 0);
+    this.saveSlotSelectMessageBoxContainer.setVisible(text.length > 0);
   }
 
   /**
@@ -803,6 +800,7 @@ class SessionSlot extends Phaser.GameObjects.Container {
     modifierIconsContainer.setScale(0.5);
     let visibleModifierIndex = 0;
     for (const m of data.modifiers) {
+      // biome-ignore lint/performance/noDynamicNamespaceImportAccess: removed in modifier rework
       const modifier = m.toModifier(Modifier[m.className]);
       if (modifier instanceof Modifier.PokemonHeldItemModifier) {
         continue;

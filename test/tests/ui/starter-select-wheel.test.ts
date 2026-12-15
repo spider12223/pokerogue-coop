@@ -42,7 +42,7 @@ describe("UI - Starter select: the mouse wheel", () => {
     await game.runToTitle();
     game.onNextPrompt("TitlePhase", UiMode.TITLE, () => {
       const title = game.scene.phaseManager.getCurrentPhase() as TitlePhase;
-      title.gameMode = GameModes.CLASSIC;
+      (title as unknown as { gameMode: GameModes }).gameMode = GameModes.CLASSIC;
       title.end();
     });
     game.onNextPrompt("SelectStarterPhase", UiMode.STARTER_SELECT, () => {});

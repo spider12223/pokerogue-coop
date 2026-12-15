@@ -144,7 +144,7 @@ describe("Co-op: a Hardcore run's cash out (D55)", () => {
       this: GameOverModifierRewardPhase,
     ) {
       savedBeforeLine ??= [...saves];
-      lineStart.call(this);
+      return lineStart.call(this);
     });
     handler.setCursor(0);
     handler.processInput(Button.ACTION);

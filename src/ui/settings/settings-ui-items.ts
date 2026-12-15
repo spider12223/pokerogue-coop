@@ -489,6 +489,11 @@ export const audioSettingsUiItems: SettingsUiItem<AudioSettingsKey>[] = [
     ],
     requiresReload: true,
   },
+  {
+    key: "uninterruptedBiomeBgm",
+    label: t("settings:uninterruptedBiomeBgm"),
+    options: useOnOffOptions(),
+  },
 ];
 
 // #endregion Audio Settings

@@ -17,6 +17,7 @@ import { EggSourceType } from "#enums/egg-source-types";
 import { EggTier } from "#enums/egg-type";
 import { version } from "#package.json";
 import type { SystemSaveData } from "#types/save-data";
+import type { VersionString } from "#types/save-migrators";
 import { fixedInt } from "#utils/common";
 import { isValidJSON } from "#utils/data";
 import { compareVersions } from "#utils/migrator-utils";
@@ -40,7 +41,7 @@ import { AES, enc } from "crypto-js";
 /** What this build knows: the game's own data ({@linkcode gameImportCatalog}), or a stand-in in a test */
 export interface ImportCatalog {
   /** This build's version (`package.json`) */
-  readonly version: string;
+  readonly version: VersionString;
   /** Every starter species, as `speciesDataRegistry.getAllStarters()` */
   readonly starters: readonly number[];
   /** The starters every account has (`defaultStarterSpecies`) */
@@ -89,7 +90,7 @@ const VERSION_PATTERN = /^\d+\.\d+\.\d+(?:\.\d+)?$/;
 /** @returns The catalog of this build's own data */
 export function gameImportCatalog(): ImportCatalog {
   return {
-    version,
+    version: version as VersionString,
     starters: speciesDataRegistry.getAllStarters(),
     defaultStarters: defaultStarterSpecies,
     knowsSpecies: speciesId => speciesDataRegistry.getSpeciesData(speciesId) !== undefined,
@@ -154,7 +155,8 @@ export function prepareSystemImport(
   ) {
     return { ok: false, reason: otherSaveKind(raw) ?? "notSystemData" };
   }
-  const fromVersion = raw["gameVersion"];
+  // (the shape VERSION_PATTERN checked)
+  const fromVersion = raw["gameVersion"] as VersionString;
   const order = compareVersions(fromVersion, catalog.version);
   let left = { species: 0, eggs: 0 };
   if (order === 1) {
@@ -310,7 +312,7 @@ export function showImportNotes(notes: readonly string[], then: () => void): voi
     then();
     return;
   }
-  globalScene.ui.showText(note, null, () => showImportNotes(rest, then), fixedInt(NOTE_MS));
+  globalScene.ui.showText(note, { callback: () => showImportNotes(rest, then), callbackDelay: fixedInt(NOTE_MS) });
 }
 
 /** The import reloads the page: during a co-op session that would end it */

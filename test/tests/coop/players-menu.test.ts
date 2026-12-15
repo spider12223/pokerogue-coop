@@ -75,7 +75,7 @@ describe("Co-op: 2 or 3 players (D40)", () => {
   beforeEach(() => {
     game = new GameManager(phaserGame);
     texts = [];
-    vi.spyOn(game.scene.ui, "showText").mockImplementation((text, _delay, callback) => {
+    vi.spyOn(game.scene.ui, "showText").mockImplementation((text, { callback } = {}) => {
       texts.push(text);
       callback?.();
     });

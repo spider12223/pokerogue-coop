@@ -12,6 +12,7 @@ import {
 } from "#coop/save/celebration-gift";
 import { VoucherType } from "#enums/voucher-type";
 import { GameManager } from "#test/framework/game-manager";
+import type { AppliedMigrators } from "#types/save-data";
 import Phaser from "phaser";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -30,7 +31,7 @@ describe("Co-op: the celebration gift", () => {
     game = new GameManager(phaserGame);
     const { ui, gameData } = game.scene;
     shown = [];
-    vi.spyOn(ui, "showText").mockImplementation((text, _delay, callback) => {
+    vi.spyOn(ui, "showText").mockImplementation((text, { callback } = {}) => {
       shown.push(text);
       callback?.();
     });
@@ -41,7 +42,8 @@ describe("Co-op: the celebration gift", () => {
 
   it("is due once per account, until the end of 2026", () => {
     expect(celebrationGiftDue({}, DURING)).toBe(true);
-    expect(celebrationGiftDue({ [CELEBRATION_GIFT_ID]: DURING }, DURING)).toBe(false);
+    // (the gift's note shares the migrators' record, under a key of its own)
+    expect(celebrationGiftDue({ [CELEBRATION_GIFT_ID]: DURING } as AppliedMigrators, DURING)).toBe(false);
     expect(celebrationGiftDue({}, CELEBRATION_ENDS - 1)).toBe(true);
     expect(celebrationGiftDue({}, CELEBRATION_ENDS)).toBe(false);
   });

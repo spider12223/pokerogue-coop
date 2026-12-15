@@ -233,7 +233,8 @@ describe("Co-op: the decisions of the battle go through the sequencer (D2, D7, D
       const r = await start({ names: { mine: "Sam", theirs: "Alex" }, policy: { auto: ["TURN_COMMANDS"] } });
       await advanceTo(r.ctx, ["CommandPhase"]);
       const said = await biteTheGuest(r, true);
-      expect(said).toContain("Use Bite on Alex's Squirtle?");
+      // (upstream's English text has typographic apostrophes since 1.12.3)
+      expect(said).toContain("Use Bite on Alex’s Squirtle?");
       expect(r.ctx.game.scene.currentBattle.turnCommands[BattlerIndex.PLAYER]).toMatchObject({
         targets: [BattlerIndex.PLAYER_2],
       });
@@ -563,12 +564,11 @@ describe("Co-op: the decisions of the battle go through the sequencer (D2, D7, D
       const pokemon = game.scene.getPlayerParty().find(candidate => ownerOf(candidate) === seat)!;
       const evolution = speciesDataRegistry.getEvolutions(pokemon.species.speciesId)[0];
       const phase = new EvolutionPhase(pokemon, evolution, 5);
-      (phase as unknown as { evolutionHandler: { cancelled: boolean } }).evolutionHandler = {
-        cancelled: cancelPressed,
-      };
       const key = evolutionCancelKey(game.scene.currentBattle.waveIndex, pokemon.id, evolution.speciesId);
       const resolve = (): Promise<boolean> =>
-        (phase as unknown as { resolveCancelled(): Promise<boolean> }).resolveCancelled();
+        (phase as unknown as { resolveCancelled(stoppedHere: boolean): Promise<boolean> }).resolveCancelled(
+          cancelPressed,
+        );
       return { key, resolve };
     }
 

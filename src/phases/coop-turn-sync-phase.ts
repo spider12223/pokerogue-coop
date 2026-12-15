@@ -91,7 +91,7 @@ export class CoopTurnSyncPhase extends Phase {
         globalScene.ui.clearText();
         if (this.notice !== null) {
           // The next phase may open a menu at once: the notice is read first
-          globalScene.ui.showText(this.notice, null, () => this.end(), 1500);
+          globalScene.ui.showText(this.notice, { callback: () => this.end(), callbackDelay: 1500 });
           return;
         }
         this.end();
@@ -450,10 +450,7 @@ export class CoopTurnSyncPhase extends Phase {
                   partner,
                 })
               : coopText("sidePickWait", "You both chose to end the turn: {{partner}} picks which…", { partner }),
-            null,
-            undefined,
-            null,
-            false,
+            { prompt: false },
           );
         },
         isPayload: isSidePickPayload,
@@ -500,10 +497,7 @@ export class CoopTurnSyncPhase extends Phase {
           : coopText("sidePickAction", "You and {{partner}} chose different ways to end the turn. Which one?", {
               partner,
             }),
-        null,
-        () => ui.setModeWithoutClear(UiMode.OPTION_SELECT, { options, yOffset: 48 }),
-        null,
-        false,
+        { callback: () => ui.setModeWithoutClear(UiMode.OPTION_SELECT, { options, yOffset: 48 }), prompt: false },
       );
     });
   }
@@ -517,10 +511,8 @@ export class CoopTurnSyncPhase extends Phase {
       : coopText("acceptRunFrom", "{{partner}} wants to run away. Let them?", { partner });
     return new Promise(resolve => {
       ui.setMode(UiMode.MESSAGE);
-      ui.showText(
-        text,
-        null,
-        () => {
+      ui.showText(text, {
+        callback: () => {
           ui.setModeWithoutClear(UiMode.CONFIRM, {
             yesHandler: () => {
               ui.setMode(UiMode.MESSAGE);
@@ -532,9 +524,8 @@ export class CoopTurnSyncPhase extends Phase {
             },
           });
         },
-        null,
-        true,
-      );
+        prompt: true,
+      });
     });
   }
 }

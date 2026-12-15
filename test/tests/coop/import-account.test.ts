@@ -26,6 +26,7 @@ import { UiMode } from "#enums/ui-mode";
 import { version } from "#package.json";
 import { GameData } from "#system/game-data";
 import { GameManager } from "#test/framework/game-manager";
+import type { VersionString } from "#types/save-migrators";
 import type { MenuUiHandler } from "#ui/menu-ui-handler";
 import type { OptionSelectUiHandler } from "#ui/option-select-ui-handler";
 import { compareVersions } from "#utils/migrator-utils";
@@ -263,7 +264,7 @@ describe("Co-op: importing a pokerogue.net account", () => {
     it("as it is, it does not load here: refused as out of date, and an unknown egg throws", () => {
       const json = newerSave();
       // `initSystem` refuses an account from a newer version and keeps the default one
-      expect(compareVersions(json["gameVersion"], version)).toBe(1);
+      expect(compareVersions(json["gameVersion"] as VersionString, version as VersionString)).toBe(1);
       expect(() => GameData.fromRawSystem(JSON.stringify(json))).toThrow();
     });
 
@@ -327,7 +328,7 @@ describe("Co-op: importing a pokerogue.net account", () => {
 
     it("a saved run given to Import Data says which file to bring instead, and asks nothing", async () => {
       const texts: string[] = [];
-      vi.spyOn(game.scene.ui, "showText").mockImplementation((text, _delay, callback) => {
+      vi.spyOn(game.scene.ui, "showText").mockImplementation((text, { callback } = {}) => {
         texts.push(text);
         callback?.();
       });
@@ -356,7 +357,7 @@ describe("Co-op: importing a pokerogue.net account", () => {
     it("the chosen file goes through the notes to the import's question", async () => {
       const texts: string[] = [];
       const prompts: (boolean | null | undefined)[] = [];
-      vi.spyOn(game.scene.ui, "showText").mockImplementation((text, _delay, callback, _callbackDelay, prompt) => {
+      vi.spyOn(game.scene.ui, "showText").mockImplementation((text, { callback, prompt } = {}) => {
         texts.push(text);
         prompts.push(prompt);
         callback?.();
@@ -423,7 +424,7 @@ describe("Co-op: importing a pokerogue.net account", () => {
 
     it("the co-op menu has it: it explains where the file comes from, opens the import, and comes back", async () => {
       const texts: string[] = [];
-      vi.spyOn(game.scene.ui, "showText").mockImplementation((text, _delay, callback) => {
+      vi.spyOn(game.scene.ui, "showText").mockImplementation((text, { callback } = {}) => {
         texts.push(text);
         callback?.();
       });

@@ -172,17 +172,18 @@ export class SelectModifierPhase extends BattlePhase {
 
     const modifierSelectCallback = (rowCursor: number, cursor: number) => {
       if (rowCursor < 0 || cursor < 0) {
-        globalScene.ui.showText(i18next.t("battle:skipItemQuestion"), null, () => {
-          const skipRewardConfirmOptions: ConfirmModeConfig = {
-            yesHandler: () => {
-              globalScene.ui.revertMode();
-              globalScene.ui.setMode(UiMode.MESSAGE);
-              super.end();
-            },
-            noHandler: () => this.resetModifierSelect(modifierSelectCallback),
-          };
-          globalScene.ui.setOverlayMode(UiMode.CONFIRM, skipRewardConfirmOptions);
-        });
+        const skipRewardConfirmOptions: ConfirmModeConfig = {
+          yesHandler: () => {
+            globalScene.ui.revertMode();
+            globalScene.ui.setMode(UiMode.MESSAGE);
+            super.end();
+          },
+          noHandler: () => this.resetModifierSelect(modifierSelectCallback),
+        };
+        globalScene.ui.showText(
+          i18next.t("battle:skipItemQuestion"), //
+          { callback: () => globalScene.ui.setOverlayMode(UiMode.CONFIRM, skipRewardConfirmOptions) },
+        );
         return false;
       }
 
@@ -826,7 +827,7 @@ export class SelectModifierPhase extends BattlePhase {
     globalScene.ui.playError();
     this.resetSequenced();
     if (reason === "closed" || reason === "duplicate") {
-      globalScene.ui.showText(coopText("rewardTooLate", "Too late: the screen has changed."), null, undefined, 1500);
+      globalScene.ui.showText(coopText("rewardTooLate", "Too late: the screen has changed."), { callbackDelay: 1500 });
     }
   }
 
@@ -858,15 +859,17 @@ export class SelectModifierPhase extends BattlePhase {
         this.resetSequenced();
         return false;
       }
-      ui.showText(i18next.t("battle:skipItemQuestion"), null, () => {
-        ui.setOverlayMode(UiMode.CONFIRM, {
-          yesHandler: () => {
-            ui.revertMode();
-            this.resetSequenced();
-            this.propose({ t: "skip" });
-          },
-          noHandler: () => this.resetSequenced(),
-        } satisfies ConfirmModeConfig);
+      ui.showText(i18next.t("battle:skipItemQuestion"), {
+        callback: () => {
+          ui.setOverlayMode(UiMode.CONFIRM, {
+            yesHandler: () => {
+              ui.revertMode();
+              this.resetSequenced();
+              this.propose({ t: "skip" });
+            },
+            noHandler: () => this.resetSequenced(),
+          } satisfies ConfirmModeConfig);
+        },
       });
       return false;
     }

@@ -51,10 +51,7 @@ export class CoopCashOutPhase extends Phase {
             host: session.nameOf(decider),
             reward,
           }),
-          null,
-          undefined,
-          null,
-          false,
+          { prompt: false },
         );
       },
       isPayload: isCashOutPayload,
@@ -96,11 +93,10 @@ function askCashOut(wave: number, reward: string): Promise<CashOutPayload> {
         "Wave {{wave}} cleared! Cash out now for {{reward}} each, or continue for double at the next milestone? A wipe gives nothing.",
         { wave, reward },
       ),
-      null,
-      // (a press meant for the last message does not choose)
-      () => ui.setModeWithoutClear(UiMode.OPTION_SELECT, { options, yOffset: 48, inputDelay: 1000 }),
-      null,
-      false,
+      {
+        callback: () => ui.setModeWithoutClear(UiMode.OPTION_SELECT, { options, yOffset: 48, inputDelay: 1000 }),
+        prompt: false,
+      },
     );
   });
 }
