@@ -1,5 +1,6 @@
 import { CLASSIC_MODE_MYSTERY_ENCOUNTER_WAVES } from "#app/constants";
 import { globalScene } from "#app/global-scene";
+import { isCoop } from "#coop/session";
 import { allMoves, modifierTypes } from "#data/data-lists";
 import { ModifierTier } from "#enums/modifier-tier";
 import { MoveId } from "#enums/move-id";
@@ -20,7 +21,11 @@ import {
   GigantamaxAccessModifier,
   MegaEvolutionAccessModifier,
 } from "#modifiers/modifier";
-import type { AttackTypeBoosterModifierType, ModifierTypeOption } from "#modifiers/modifier-type";
+import type {
+  AttackTypeBoosterModifierType,
+  CustomModifierSettings,
+  ModifierTypeOption,
+} from "#modifiers/modifier-type";
 import { PokemonMove } from "#moves/pokemon-move";
 import { getEncounterText, showEncounterDialogue } from "#mystery-encounters/encounter-dialogue-utils";
 import type { EnemyPartyConfig } from "#mystery-encounters/encounter-phase-utils";
@@ -45,6 +50,7 @@ import {
 } from "#mystery-encounters/mystery-encounter-requirements";
 import { getRandomPartyMemberFunc, trainerConfigs } from "#trainers/trainer-config";
 import { TrainerPartyCompoundTemplate, TrainerPartyTemplate } from "#trainers/trainer-party-template";
+import type { ModifierTypeFunc } from "#types/modifier-types";
 import type { OptionSelectItem } from "#types/ui-types";
 import { MoveInfoOverlay } from "#ui/move-info-overlay";
 import { randSeedInt, randSeedShuffle } from "#utils/common";
@@ -52,6 +58,25 @@ import i18next from "i18next";
 
 /** the i18n namespace for the encounter */
 const namespace = "mysteryEncounters/bugTypeSuperfan";
+
+/**
+ * The rewards for showing off Bug types. Co-op (D9): every battle is a double already, so a Lure gives way to a random
+ * reward of its rank (bug board #11)
+ */
+function showOffRewards(funcs: ModifierTypeFunc[]): CustomModifierSettings {
+  if (!isCoop()) {
+    return { guaranteedModifierTypeFuncs: funcs, fillRemaining: false };
+  }
+  const lureTiers = new Map<ModifierTypeFunc, ModifierTier>([
+    [modifierTypes.SUPER_LURE, ModifierTier.GREAT],
+    [modifierTypes.MAX_LURE, ModifierTier.ULTRA],
+  ]);
+  return {
+    guaranteedModifierTypeFuncs: funcs.filter(func => !lureTiers.has(func)),
+    guaranteedModifierTiers: funcs.flatMap(func => lureTiers.get(func) ?? []),
+    fillRemaining: false,
+  };
+}
 
 const POOL_1_POKEMON = [
   SpeciesId.PARASECT,
@@ -286,10 +311,7 @@ export const BugTypeSuperfanEncounter: MysteryEncounter = MysteryEncounterBuilde
         encounter.setDialogueToken("numBugTypes", numBugTypesText);
 
         if (numBugTypes < 2) {
-          setEncounterRewards({
-            guaranteedModifierTypeFuncs: [modifierTypes.SUPER_LURE, modifierTypes.GREAT_BALL],
-            fillRemaining: false,
-          });
+          setEncounterRewards(showOffRewards([modifierTypes.SUPER_LURE, modifierTypes.GREAT_BALL]));
           encounter.selectedOption!.dialogue!.selected = [
             {
               speaker: `${namespace}:speaker`,
@@ -297,10 +319,9 @@ export const BugTypeSuperfanEncounter: MysteryEncounter = MysteryEncounterBuilde
             },
           ];
         } else if (numBugTypes < 4) {
-          setEncounterRewards({
-            guaranteedModifierTypeFuncs: [modifierTypes.QUICK_CLAW, modifierTypes.MAX_LURE, modifierTypes.ULTRA_BALL],
-            fillRemaining: false,
-          });
+          setEncounterRewards(
+            showOffRewards([modifierTypes.QUICK_CLAW, modifierTypes.MAX_LURE, modifierTypes.ULTRA_BALL]),
+          );
           encounter.selectedOption!.dialogue!.selected = [
             {
               speaker: `${namespace}:speaker`,
@@ -308,10 +329,9 @@ export const BugTypeSuperfanEncounter: MysteryEncounter = MysteryEncounterBuilde
             },
           ];
         } else if (numBugTypes < 6) {
-          setEncounterRewards({
-            guaranteedModifierTypeFuncs: [modifierTypes.GRIP_CLAW, modifierTypes.MAX_LURE, modifierTypes.ROGUE_BALL],
-            fillRemaining: false,
-          });
+          setEncounterRewards(
+            showOffRewards([modifierTypes.GRIP_CLAW, modifierTypes.MAX_LURE, modifierTypes.ROGUE_BALL]),
+          );
           encounter.selectedOption!.dialogue!.selected = [
             {
               speaker: `${namespace}:speaker`,

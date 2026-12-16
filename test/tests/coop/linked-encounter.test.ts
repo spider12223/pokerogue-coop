@@ -11,11 +11,13 @@ import { type MeChoice, meChoiceKey } from "#coop/rules/me-choice";
 import { requireCoopSession } from "#coop/session";
 import { EpochChangedError } from "#coop/transport/epoch";
 import { Button } from "#enums/buttons";
+import { ModifierTier } from "#enums/modifier-tier";
 import { MysteryEncounterType } from "#enums/mystery-encounter-type";
 import { SpeciesId } from "#enums/species-id";
 import { Stat } from "#enums/stat";
 import { UiMode } from "#enums/ui-mode";
 import type { PlayerPokemon } from "#field/pokemon";
+import type { ModifierTypeOption } from "#modifiers/modifier-type";
 import { MysteryEncounterOptionSelectedPhase, type MysteryEncounterPhase } from "#phases/mystery-encounter-phases";
 import { advanceTo, openUi } from "#test/helpers/coop-harness";
 import { type LinkedRun, openLinkedRun } from "#test/helpers/coop-linked";
@@ -236,6 +238,36 @@ describe("Co-op: Mystery Encounters in a linked run (D29)", () => {
     handler.processInput(Button.LEFT);
     expect(handler.getCursor()).toBe(0);
     expect(untint).toHaveBeenCalled();
+  });
+
+  it("the bug fan gives no Lure (every battle is a double): a random reward of its rank instead (D9, bug board #11)", async () => {
+    run = await openLinkedRun(phaserGame, {
+      seat: "host",
+      species: [SpeciesId.BUTTERFREE, ...SIX.slice(1)],
+      starterOwners: ["host", "guest", "host", "guest", "host", "guest"],
+      configure: game =>
+        game.override
+          .startingLevel(40)
+          .startingWave(16)
+          .mysteryEncounterChance(100)
+          .mysteryEncounter(MysteryEncounterType.BUG_TYPE_SUPERFAN)
+          .disableTrainerWaves(),
+      policy: { auto: ["TURN_COMMANDS", "LEARN_MOVE", "EVOLUTION_CANCEL"] },
+    });
+    const r = run;
+    await advanceTo(r.ctx, ["MysteryEncounterPhase"]);
+    await openUi(r.ctx, "MysteryEncounterPhase");
+    // show off the one Bug type: a Super Lure and a Great Ball in a solo run
+    await pickOption(r, 1);
+    await advance(r, ["SelectModifierPhase"]);
+    await openUi(r.ctx, "SelectModifierPhase");
+    const offered = (
+      r.ctx.game.scene.phaseManager.getCurrentPhase() as unknown as { typeOptions: ModifierTypeOption[] }
+    ).typeOptions;
+    expect(offered.map(option => option.type.id)).toContain("GREAT_BALL");
+    expect(offered).toHaveLength(2);
+    expect(offered.some(option => option.type.id.includes("LURE"))).toBe(false);
+    expect(offered.find(option => option.type.id !== "GREAT_BALL")?.type.tier).toBe(ModifierTier.GREAT);
   });
 
   it("who goes in a one-Pokémon encounter: the host can skip it, and nobody fights", async () => {

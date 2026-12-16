@@ -24,6 +24,12 @@ export interface PatchNote {
 
 export const PATCH_NOTES: readonly PatchNote[] = [
   {
+    date: "2026-12-16",
+    fixed: [
+      "The Bug-Type Superfan no longer gives a Lure in co-op, where every battle is a double already: showing off your Bug types gives a random reward of the same rank in its place.",
+    ],
+  },
+  {
     date: "2026-12-15",
     new: [
       "Updated to PokeRogue 1.12.3: the game uses much less memory (sprites and sounds it no longer needs are unloaded, and music streams in), a new Uninterrupted Music setting in Settings > Audio keeps the biome music playing through trainer battles, the Special Order ability, and Xerneas changes form without a message. Its balance changes come too: egg moves and passives, the Pokémon Champions move changes, a stronger Toxic Boost, and evolution items from wave 11.",
