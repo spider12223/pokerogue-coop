@@ -22,7 +22,7 @@ const REPORT = {
   body: "I threw a ball and the screen went black.",
   log: LOG,
 };
-const SCHEMA = ["0001_bug_board.sql", "0002_fixed.sql"]
+const SCHEMA = ["0001_bug_board.sql", "0002_fixed.sql", "0003_rewards.sql"]
   .map(file => readFileSync(new URL(`../migrations/${file}`, import.meta.url), "utf8"))
   .join("\n");
 
@@ -110,6 +110,39 @@ describe("The bug board (D56)", () => {
       );
     }
     expect((await call(board, "GET", `/${id}`)).json.report.fixed).toBe(1_765_700_000_000);
+  });
+
+  it("keeps only a hash of the reporter's ticket, and gives the rewards of that ticket alone (D58)", async () => {
+    const { board, db } = newBoard();
+    const ticket = "a".repeat(64);
+    const rewarded = await call(board, "POST", "", { body: { ...REPORT, ticket } });
+    const open = await call(board, "POST", "", { body: { ...REPORT, ticket }, ip: "203.0.113.8" });
+    const someoneElse = await call(board, "POST", "", {
+      body: { ...REPORT, ticket: "c".repeat(64) },
+      ip: "203.0.113.9",
+    });
+    // a missing or malformed ticket does not stop a report
+    const without = await call(board, "POST", "", { body: REPORT, ip: "203.0.113.10" });
+    const malformed = await call(board, "POST", "", { body: { ...REPORT, ticket: "x" }, ip: "203.0.113.11" });
+    expect([rewarded, open, someoneElse, without, malformed].map(r => r.status)).toEqual([201, 201, 201, 201, 201]);
+
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(ticket));
+    const hash = [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, "0")).join("");
+    const tickets = db.prepare("SELECT id, ticket FROM reports ORDER BY id").all() as Record<string, SqlValue>[];
+    expect(tickets.map(row => row["ticket"])).toEqual([hash, hash, expect.any(String), null, null]);
+    expect(JSON.stringify(tickets)).not.toContain(ticket);
+
+    // only the owner's tool sets a reward, in the database
+    db.prepare("UPDATE reports SET reward = 'small' WHERE id = ?").run(rewarded.json.id);
+    db.prepare("UPDATE reports SET reward = 'big' WHERE id = ?").run(someoneElse.json.id);
+    expect((await call(board, "POST", "/rewards", { body: { ticket } })).json).toEqual({
+      rewards: [{ id: rewarded.json.id, reward: "small" }],
+    });
+    expect((await call(board, "POST", "/rewards", { body: { ticket: "b".repeat(64) } })).json).toEqual({ rewards: [] });
+    expect((await call(board, "POST", "/rewards", { body: { ticket: "x" } })).status).toBe(400);
+    expect((await call(board, "POST", "/rewards", { body: { ticket }, originOk: false })).status).toBe(403);
+    // nor does the public side show it
+    expect(JSON.stringify((await call(board, "GET", `/${rewarded.json.id}`)).json)).not.toMatch(/ticket|reward/);
   });
 
   it("has no way in over the web to a log, a delete or a ban, whatever the request carries", async () => {

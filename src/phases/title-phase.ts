@@ -13,6 +13,7 @@ import { takeInvite } from "#coop/link/invite";
 import { type CoopTitleCallbacks, createCoopTitleOption, showJoinForm } from "#coop/link/lobby";
 import { startPlayAgain } from "#coop/link/play-again";
 import { showHardcoreBuffs } from "#coop/rules/hardcore";
+import { giveBugRewards } from "#coop/save/bug-rewards";
 import { giveCelebrationGift } from "#coop/save/celebration-gift";
 import { tryAutoRejoin } from "#coop/save/rejoin";
 import { offerSaveBackup } from "#coop/save/save-backup-offer";
@@ -73,6 +74,8 @@ export class TitlePhase extends Phase {
     const lastSlot = await this.checkLastSaveSlot();
     // The celebration gift, once per local account until the end of 2026 (D54)
     await giveCelebrationGift();
+    // The rewards of this browser's bug reports that were fixed (D58)
+    await giveBugRewards();
     // A local account (the co-op website and pack) lives only in this browser: a backup is offered when one is due
     await offerSaveBackup();
     await this.showOptions(lastSlot);

@@ -12,6 +12,7 @@ import {
   BUG_REPORT_HOURS,
   BUG_TITLE_MAX,
 } from "#coop/bugs/bug-limits";
+import { bugTicket } from "#coop/bugs/bug-ticket";
 import { COOP_LOG_KEY } from "#coop/diagnostics/coop-log";
 import { bugsUrlFor, relayUrlFor } from "#coop/transport/relay-url";
 import "./bugs-page.css";
@@ -107,6 +108,16 @@ function author(name: string, dev: boolean): HTMLElement {
   return el("span", { className: "author" }, name, dev && el("span", { className: "badge", textContent: "DEV" }));
 }
 
+/** Reports can earn a reward (D58): said on the list and on the form */
+function rewardNote(): HTMLElement {
+  return el("p", {
+    className: "reward",
+    textContent:
+      "Reports that lead to a fix can earn a reward in the game: an Egg Voucher Premium, or for a big bug an Egg Voucher "
+      + "Gold and a shiny egg. It comes to the game in this browser.",
+  });
+}
+
 function errorLine(message: string): HTMLElement {
   return el("p", { className: "error", role: "alert", textContent: message });
 }
@@ -154,6 +165,7 @@ async function showList(): Promise<void> {
         textContent:
           "Tell us what went wrong. Others can say if it happened to them too, and the developer reads every report.",
       }),
+      rewardNote(),
       el("a", { href: "#/new", className: "option primary", textContent: "Report a bug" }),
     ),
     el("section", { className: "window" }, el("h2", { textContent: "Reports" }), status, list, more),
@@ -269,6 +281,7 @@ function showNew(): void {
       className: "quiet",
       textContent: `Everything else you write here is public: please don't share personal details. You can send one report every ${BUG_REPORT_HOURS} hours, and add to it with replies.`,
     }),
+    rewardNote(),
     result,
     el("div", { className: "actions" }, send, el("a", { href: "#/", className: "option", textContent: "Cancel" })),
   );
@@ -279,7 +292,14 @@ function showNew(): void {
     const withLog = attach.checked && log !== null;
     void api<{ id: number }>("", {
       method: "POST",
-      body: JSON.stringify({ name: name.value, title: title.value, body: body.value, log: withLog ? log.text : null }),
+      body: JSON.stringify({
+        name: name.value,
+        title: title.value,
+        body: body.value,
+        log: withLog ? log.text : null,
+        // (this browser's ticket: the game claims the report's reward with it, D58)
+        ticket: bugTicket(localStorage, true),
+      }),
     })
       .then(({ id }) => {
         location.hash = `#/${id}`;

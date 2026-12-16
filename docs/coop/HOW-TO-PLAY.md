@@ -202,6 +202,9 @@ and can see other players' reports and reply to them. You choose whether your ga
 developer can read it. It contains your display names and what you chose in the run, no account data or passwords. In the
 Windows pack, the button saves the log as a file instead, and sends it to the server if the server collects logs.
 
+A report that leads to a fix can earn a reward: an **Egg Voucher Premium**, or for a big bug an **Egg Voucher Gold**
+and an egg that hatches shiny. It comes at the title screen, in the browser you sent the report from.
+
 ## Controls
 
 | Action | Keyboard | Gamepad | Touch |

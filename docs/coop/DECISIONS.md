@@ -1749,6 +1749,35 @@ Pokémon just like coop". Sam: "The single player for everything, make it in the
   `handleFixedBattle`, `generateNewBattleTrainer`, `Battle` (one boss), `getRandomTrainerFunc` (grunts),
   `Trainer.getNextSummonIndex` and `SwitchSummonPhase`. Tests: `test/tests/coop/solo-doubles.test.ts`.
 
+## D58. Rewards for bug reports
+
+Sam (2026-12-16): the reason to want sign-in was to reward a player whose bug report he fixes. Without accounts: a
+claim ticket in the reporting browser. Normal fixes give the purple ticket, big ones the golden ticket and a shiny egg.
+
+- **The ticket:** the bug page (D56) keeps a secret in the browser (`localStorage`, 32 random bytes, made at the
+  first report) and sends it with each report. The board stores only its SHA-256 (`reports.ticket`, private like the
+  log; never on the public page). Reports sent before this (1-11) have none and can't be rewarded this way.
+- **Rewarding:** only Sam's private tool (D56): `bug_board.py reward ID` (normal) or `reward ID big`, which also marks
+  the report fixed; `unreward ID` takes it back before it is claimed. Stored as `reports.reward` (`small` | `big`).
+- **Claiming:** at the title (where the celebration gift is given, D54), a game on the website whose browser has a
+  ticket asks the relay `POST /coop/bugs/rewards` with it (in the body, never the URL); the answer lists that ticket's
+  rewarded reports. A browser that never sent a report asks nothing. The game gives each report's reward once and
+  records it in the account (`appliedMigrators`, as D54), then says so: "Thanks for bug report #11! It's fixed: here is
+  an Egg Voucher Premium." The board keeps no claimed flag: the save says what was given.
+- **The rewards:** normal: 1 Egg Voucher Premium (the purple Mystic Ticket). Big: 1 Egg Voucher Gold and one egg that
+  always hatches shiny (`Egg({ isShiny: true, sourceType: EVENT })`). A big reward waits, whole, while the egg list is
+  full (99), and the title says to make room.
+- **Said on the board (Sam):** a gold line on the list and on the report form: "Reports that lead to a fix can earn a
+  reward in the game: an Egg Voucher Premium, or for a big bug an Egg Voucher Gold and a shiny egg. It comes to the game
+  in this browser." The title waits at most 3 s for the board's answer; with none, the rewards wait for the next title.
+- **Limits, accepted:** only the browser that sent the report gets the reward (cleared site data or another device
+  loses it). The Windows pack has no bug page (no relay address), so it has no tickets. Saves live in the browser, so a
+  player could edit their own vouchers anyway: the ticket only keeps honest rewards fair (no one can claim another's).
+- **Code:** migration `0003_rewards.sql` (`ticket`, `reward`, an index on `ticket`), `coop-worker/src/bug-board.ts`
+  (store the hash, the rewards endpoint, rate-limited like reading), `src/coop/bugs/bugs-page.ts` (the ticket),
+  a `src/coop/save/` module given at the title, `tools/bug_board.py` (`reward`, `unreward`). Deploy order: migration,
+  Worker, then the site.
+
 ## See also
 
 - [HOW-TO-PLAY.md](HOW-TO-PLAY.md): co-op for players.

@@ -25,6 +25,9 @@ export interface PatchNote {
 export const PATCH_NOTES: readonly PatchNote[] = [
   {
     date: "2026-12-16",
+    new: [
+      "Rewards for bug reports: a report on the bug page that leads to a fix can earn an Egg Voucher Premium, or for a big bug an Egg Voucher Gold and an egg that hatches shiny. It comes at the title screen, in the browser you sent the report from.",
+    ],
     fixed: [
       "The Bug-Type Superfan no longer gives a Lure in co-op, where every battle is a double already: showing off your Bug types gives a random reward of the same rank in its place.",
     ],

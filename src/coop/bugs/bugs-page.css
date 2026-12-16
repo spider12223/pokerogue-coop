@@ -186,6 +186,13 @@ a:focus-visible {
   color: var(--quiet);
 }
 
+/* Reports can earn a reward (D58) */
+.reward,
+.intro .reward {
+  color: var(--gold);
+  text-shadow: 2px 2px 0 var(--gold-shadow);
+}
+
 .error {
   color: var(--pink);
   text-shadow: 2px 2px 0 var(--pink-shadow);

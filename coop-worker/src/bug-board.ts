@@ -11,6 +11,7 @@ import {
   BUG_PAGE,
   BUG_REPLY_MAX,
   BUG_REPORT_HOURS,
+  BUG_TICKET_PATTERN,
   BUG_TITLE_MAX,
 } from "../../src/coop/bugs/bug-limits.ts";
 import { filterChat } from "../../src/coop/ui/chat-text.ts";
@@ -203,18 +204,20 @@ export class BugBoard {
 
   /** @returns The new report's id */
   async addReport(
-    post: { name: string; title: string; body: string; log: string | null },
+    post: { name: string; title: string; body: string; log: string | null; ticket: string | null },
     who: string,
     now: number,
   ): Promise<number> {
     const [row] = await this.sql(
-      "INSERT INTO reports (at, name, title, body, log, who) VALUES (?, ?, ?, ?, ?, ?) RETURNING id",
+      "INSERT INTO reports (at, name, title, body, log, who, ticket) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id",
       now,
       post.name,
       post.title,
       post.body,
       post.log,
       who,
+      // (only its hash: the ticket itself claims the rewards, D58)
+      post.ticket === null ? null : await sha256Hex(post.ticket),
     );
     // Old logs go, and all but the newest few hundred
     await this.sql(
@@ -246,6 +249,15 @@ export class BugBoard {
       who,
     );
     return Number(row?.["id"]);
+  }
+
+  /** The rewarded reports of a reporter's ticket (D58), oldest first */
+  async rewardsOf(ticket: string): Promise<{ id: number; reward: string }[]> {
+    const rows = await this.sql(
+      "SELECT id, reward FROM reports WHERE ticket = ? AND reward IS NOT NULL ORDER BY id",
+      await sha256Hex(ticket),
+    );
+    return rows.map(row => ({ id: Number(row["id"]), reward: String(row["reward"]) }));
   }
 
   async isBanned(who: string): Promise<boolean> {
@@ -295,7 +307,8 @@ export interface BugRequestInfo {
 
 /**
  * The board's HTTP side, under `/coop/bugs`, all of it: `GET /` the list (`?before=id` the next page), `GET /:id` a report
- * with its replies, `POST /` a report `{name, title, body, log?}`, `POST /:id/replies` a reply `{name, body}`
+ * with its replies, `POST /` a report `{name, title, body, log?, ticket?}`, `POST /:id/replies` a reply `{name, body}`,
+ * `POST /rewards` the rewards of a reporter's ticket `{ticket}` (D58; in the body, never the URL)
  */
 export async function handleBugRequest(request: Request, board: BugBoard, info: BugRequestInfo): Promise<Response> {
   const headers = new Headers({ vary: "Origin", "cache-control": "no-store", "x-content-type-options": "nosniff" });
@@ -338,6 +351,13 @@ export async function handleBugRequest(request: Request, board: BugBoard, info: 
   if (request.method === "POST") {
     if (!info.originOk) {
       return fail(403, "This page may not post here.");
+    }
+    if (parts.length === 1 && first === "rewards") {
+      const ticket = (await readJson(request))?.["ticket"];
+      if (typeof ticket !== "string" || !BUG_TICKET_PATTERN.test(ticket)) {
+        return fail(400, "That could not be read.");
+      }
+      return answer(200, { rewards: await board.rewardsOf(ticket) });
     }
     const isReport = parts.length === 0;
     if (!isReport && !(id !== null && parts.length === 2 && second === "replies")) {
@@ -409,7 +429,7 @@ function readName(raw: unknown): string | { error: string } {
 /** @returns The report to keep, or what is wrong with it */
 function readReport(
   input: Record<string, unknown>,
-): { name: string; title: string; body: string; log: string | null } | string {
+): { name: string; title: string; body: string; log: string | null; ticket: string | null } | string {
   const name = readName(input["name"]);
   if (typeof name !== "string") {
     return name.error;
@@ -426,7 +446,10 @@ function readReport(
   if (log !== null && (typeof log !== "string" || log.length > BUG_LOG_MAX || !isJsonObject(log))) {
     return "The game log could not be attached: send the report without it.";
   }
-  return { name, title: filterChat(title), body: filterChat(body), log };
+  // A ticket that is not one is left out: the report goes without a reward to claim (D58)
+  const ticket =
+    typeof input["ticket"] === "string" && BUG_TICKET_PATTERN.test(input["ticket"]) ? input["ticket"] : null;
+  return { name, title: filterChat(title), body: filterChat(body), log, ticket };
 }
 
 /** @returns The reply to keep, or what is wrong with it */
@@ -459,7 +482,7 @@ async function readJson(request: Request): Promise<Record<string, unknown> | nul
   }
   const chunks: Uint8Array[] = [];
   let size = 0;
-  for (;;) {
+  while (true) {
     const { done, value } = await reader.read();
     if (done) {
       break;
@@ -489,6 +512,10 @@ async function readJson(request: Request): Promise<Record<string, unknown> | nul
 
 /** An address as the board keeps it: a salted hash, no use outside the board */
 async function hashOf(salt: string, ip: string): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${salt}:${ip}`));
-  return [...new Uint8Array(digest).slice(0, 12)].map(byte => byte.toString(16).padStart(2, "0")).join("");
+  return (await sha256Hex(`${salt}:${ip}`)).slice(0, 24);
+}
+
+async function sha256Hex(text: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, "0")).join("");
 }

@@ -21,3 +21,5 @@ export const BUG_LOG_MAX = 1_000_000;
 export const BUG_REPORT_HOURS = 6;
 /** Reports on one page of the list */
 export const BUG_PAGE = 30;
+/** A reporter's ticket (D58): 32 random bytes as hex */
+export const BUG_TICKET_PATTERN = /^[0-9a-f]{64}$/;

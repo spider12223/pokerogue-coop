@@ -39,6 +39,11 @@ const ALLOWED: Record<string, { counts: Record<string, number>; why: Why; note?:
     why: "run-seed",
     note: "the host draws the seed of the run before the lobby; it travels in START (D3); Date.now = when a seat token was stored (D20)",
   },
+  "src/coop/bugs/bug-ticket.ts": {
+    counts: { crypto: 1 },
+    why: "ui",
+    note: "a reporter's secret ticket for the bug board (D58): made on the bug page, never read by the simulation",
+  },
   "src/coop/diagnostics/coop-log.ts": {
     counts: { "new Date": 1, crypto: 2 },
     why: "ui",
@@ -88,6 +93,11 @@ const ALLOWED: Record<string, { counts: Record<string, number>; why: Why; note?:
     counts: { "Date.now": 1 },
     why: "account",
     note: "when the account was backed up or the offer put off (title screen); no run reads it",
+  },
+  "src/coop/save/bug-rewards.ts": {
+    counts: { "Date.now": 1 },
+    why: "account",
+    note: "when the account got a bug report's reward (title screen, D58); no run reads it",
   },
   "src/coop/save/celebration-gift.ts": {
     counts: { "Date.now": 1 },
