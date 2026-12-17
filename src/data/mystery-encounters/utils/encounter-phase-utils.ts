@@ -245,6 +245,10 @@ export async function initBattleWithEnemyConfig(partyConfig: EnemyPartyConfig): 
           );
           trainer.registerRepresentedSpecies(config.species.speciesId);
         }
+        // Co-op (D29): a trainer with one set Pokémon gets its second one of its own pool
+        for (; i < battle.enemyLevels.length; i++) {
+          battle.enemyParty[i] = trainer.genPartyMember(i, battle.enemyLevels[i], isDoubleTrainer, false);
+        }
       } else if (isDoubleTrainer) {
         for (; i < battle.enemyLevels.length; i++) {
           battle.enemyParty[i] = trainer.genPartyMember(i, battle.enemyLevels[i], isDoubleTrainer, false);

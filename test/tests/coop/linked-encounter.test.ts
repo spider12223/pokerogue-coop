@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+import { speciesDataRegistry } from "#app/global-species-data-registry";
 import { MARK_COLORS } from "#coop/cosmetic/cosmetic-tag";
 import { ownerOf } from "#coop/decisions/control";
 import type { Seat } from "#coop/protocol";
@@ -15,9 +16,11 @@ import { ModifierTier } from "#enums/modifier-tier";
 import { MysteryEncounterType } from "#enums/mystery-encounter-type";
 import { SpeciesId } from "#enums/species-id";
 import { Stat } from "#enums/stat";
+import { TrainerType } from "#enums/trainer-type";
 import { UiMode } from "#enums/ui-mode";
 import type { PlayerPokemon } from "#field/pokemon";
 import type { ModifierTypeOption } from "#modifiers/modifier-type";
+import { initBattleWithEnemyConfig } from "#mystery-encounters/encounter-phase-utils";
 import { MysteryEncounterOptionSelectedPhase, type MysteryEncounterPhase } from "#phases/mystery-encounter-phases";
 import { advanceTo, openUi } from "#test/helpers/coop-harness";
 import { type LinkedRun, openLinkedRun } from "#test/helpers/coop-linked";
@@ -268,6 +271,32 @@ describe("Co-op: Mystery Encounters in a linked run (D29)", () => {
     expect(offered).toHaveLength(2);
     expect(offered.some(option => option.type.id.includes("LURE"))).toBe(false);
     expect(offered.find(option => option.type.id !== "GREAT_BALL")?.type.tier).toBe(ModifierTier.GREAT);
+  });
+
+  it("a trainer with one Pokémon still gets its second one of its own pool (D29, bug board #12: the fourth Winstrate)", async () => {
+    run = await openLinkedRun(phaserGame, {
+      seat: "host",
+      species: SIX,
+      starterOwners: ["host", "guest", "host", "guest", "host", "guest"],
+      configure: game =>
+        game.override
+          .startingLevel(40)
+          .startingWave(16)
+          .mysteryEncounterChance(100)
+          .mysteryEncounter(MysteryEncounterType.BUG_TYPE_SUPERFAN)
+          .disableTrainerWaves(),
+      policy: { auto: ["TURN_COMMANDS", "LEARN_MOVE", "EVOLUTION_CANCEL"] },
+    });
+    await advanceTo(run.ctx, ["MysteryEncounterPhase"]);
+    // Vicky of the Winstrates: one set Pokémon
+    await initBattleWithEnemyConfig({
+      trainerType: TrainerType.VICKY,
+      pokemonConfigs: [{ species: speciesDataRegistry.getSpecies(SpeciesId.MEDICHAM), isBoss: false }],
+    });
+    const party = run.ctx.game.scene.getEnemyParty();
+    expect(party).toHaveLength(2);
+    expect(party[0].species.speciesId).toBe(SpeciesId.MEDICHAM);
+    expect(party[1]).toBeDefined();
   });
 
   it("who goes in a one-Pokémon encounter: the host can skip it, and nobody fights", async () => {
