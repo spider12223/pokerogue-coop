@@ -134,6 +134,8 @@ describe("Co-op: the save files (D19)", () => {
     // the third file: its menu, then Continue
     pressFile(3);
     await choose("Continue");
+    // (once the save screen has gone: bug board report #1)
+    await until(() => continued.length > 0, "the run handed on");
     expect(continued).toEqual([3]);
     expect(Object.keys(localStorage).filter(key => key.startsWith("sessionData"))).toEqual(solo);
   });
@@ -253,6 +255,36 @@ describe("Co-op: the save files (D19)", () => {
       expect(picked).toEqual([file]);
     });
   }
+
+  it("hands a run to continue on only once the save screen has closed (bug board report #1, Continue)", async () => {
+    writeCoopSlot(localStorage, slot(12), 1);
+    const picked: number[] = [];
+    pickCoopFile(
+      "continue",
+      chosen => picked.push(chosen),
+      () => undefined,
+    );
+    await until(() => game.scene.ui.mode === UiMode.SAVE_SLOT && files()[0].hasData, "the save screen");
+    pressFile(1);
+    await until(() => labels().includes("Continue"), "the file's menu");
+    // the switch to the message window: a fade, held open until the test lets it end
+    const { ui } = game.scene;
+    let shown = (): void => undefined;
+    const setMode = ui.setMode.bind(ui);
+    vi.spyOn(ui, "setMode").mockImplementation((mode, ...args) =>
+      mode === UiMode.MESSAGE
+        ? new Promise<void>(resolve => {
+            shown = () => void setMode(mode, ...args).then(resolve);
+          })
+        : setMode(mode, ...args),
+    );
+    await choose("Continue");
+    await tick();
+    expect(picked, "before the save screen has closed").toEqual([]);
+    shown();
+    await until(() => picked.length > 0, "the file handed on");
+    expect(picked).toEqual([1]);
+  });
 
   it("goes back to the co-op menu from the save screen", async () => {
     writeCoopSlot(localStorage, slot(12), 1);

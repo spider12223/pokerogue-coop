@@ -10,7 +10,7 @@ import { Phase } from "#app/phase";
 import { bypassLogin } from "#constants/app-constants";
 import { openHardcorePick } from "#coop/link/hardcore-pick";
 import { takeInvite } from "#coop/link/invite";
-import { type CoopTitleCallbacks, createCoopTitleOption, showJoinForm } from "#coop/link/lobby";
+import { type CoopTitleCallbacks, clearRunScreens, createCoopTitleOption, showJoinForm } from "#coop/link/lobby";
 import { startPlayAgain } from "#coop/link/play-again";
 import { showHardcoreBuffs } from "#coop/rules/hardcore";
 import { giveBugRewards } from "#coop/save/bug-rewards";
@@ -230,6 +230,8 @@ export class TitlePhase extends Phase {
     // Co-op: a friend's invite link opens the Join form with its code filled in, once (D51)
     const invite = takeInvite();
     if (invite !== null) {
+      // As picking Co-op does: the title menu clears itself, or it stays drawn under the form and into the run
+      ui.getHandler().clear();
       showJoinForm(this.coopCallbacks(), invite);
     }
   }
@@ -255,7 +257,8 @@ export class TitlePhase extends Phase {
               ? GameModes.CHALLENGE
               : GameModes.CLASSIC;
         ui.setMode(UiMode.MESSAGE);
-        ui.clearText();
+        // Nothing opened at the title (its menu, the co-op menus and forms) stays drawn or in the chain into the run
+        clearRunScreens();
         this.end();
       },
       onCancel: () => {

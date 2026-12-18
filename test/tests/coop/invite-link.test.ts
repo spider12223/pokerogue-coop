@@ -40,6 +40,40 @@ describe("Co-op: opening an invite link (D51)", () => {
     expect(takeInvite()).toBeNull();
   });
 
+  it("leaves no title menu drawn under the Join form, so none stays over the starter select after joining", async () => {
+    window.history.replaceState(null, "", "/?coop=abc234");
+    takeInviteFromAddress();
+    const game = new GameManager(phaserGame);
+    const { ui } = game.scene;
+    await game.runToTitle();
+    await vi.waitUntil(() => ui.mode === UiMode.COOP_JOIN_FORM, { timeout: 5000, interval: 10 });
+    // as when the player picks Co-op: the title menu has cleared itself
+    expect(ui.handlers[UiMode.TITLE].active).toBe(false);
+    // joining switches the screen (`joinGame`); nothing of the title is left drawn
+    await ui.setMode(UiMode.MESSAGE);
+    expect(ui.handlers[UiMode.TITLE].active).toBe(false);
+  });
+
+  it("starts the run with no screen of the title left, drawn or in the chain", async () => {
+    window.history.replaceState(null, "", "/?coop=abc234");
+    takeInviteFromAddress();
+    const game = new GameManager(phaserGame);
+    const { ui } = game.scene;
+    await game.runToTitle();
+    await vi.waitUntil(() => ui.mode === UiMode.COOP_JOIN_FORM, { timeout: 5000, interval: 10 });
+    const title = game.scene.phaseManager.getCurrentPhase() as unknown as {
+      coopCallbacks(): { onConnected(): void };
+      end(): void;
+    };
+    vi.spyOn(title, "end").mockImplementation(() => {});
+    // the lobby connected: the title phase hands over to the run
+    title.coopCallbacks().onConnected();
+    await vi.waitUntil(() => ui.mode === UiMode.MESSAGE, { timeout: 5000, interval: 10 });
+    expect(ui.modeChain).toEqual([]);
+    const drawn = [...ui.handlers.entries()].filter(([mode, handler]) => mode !== UiMode.MESSAGE && handler?.active);
+    expect(drawn.map(([mode]) => UiMode[mode])).toEqual([]);
+  });
+
   describe("the host's waiting screen", () => {
     afterEach(() => {
       vi.unstubAllGlobals();

@@ -24,6 +24,13 @@ export interface PatchNote {
 
 export const PATCH_NOTES: readonly PatchNote[] = [
   {
+    date: "2026-12-18",
+    fixed: [
+      "Joining through an invite link no longer leaves the title menu drawn over the starter select.",
+      "Continuing a saved co-op run, or starting a co-op Challenge run, no longer loses the join code and its Copy code menu.",
+    ],
+  },
+  {
     date: "2026-12-17",
     fixed: [
       "The Winstrates no longer stop after the third battle in co-op: a trainer of a mystery encounter with one Pokémon (like Vicky) gets their second one again.",

@@ -48,7 +48,12 @@ export function takeCoopChallengePick(): { start(): void; cancel(): void } | nul
     return null;
   }
   return {
-    start: () => taken.start(challengesOn()),
+    start: () => {
+      const challenges = challengesOn();
+      // As a new game from the save screen (bug board report #1): hosting goes on once the challenge screen has faded
+      // out, or the join code's menu it opens meanwhile is swept away with it
+      void globalScene.ui.setMode(UiMode.MESSAGE).then(() => taken.start(challenges));
+    },
     cancel: () => taken.cancel(),
   };
 }

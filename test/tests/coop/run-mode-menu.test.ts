@@ -6,6 +6,7 @@
 
 import { GameMode } from "#app/game-mode";
 import * as buildInfo from "#coop/link/build-info";
+import { openCoopChallengePick, takeCoopChallengePick } from "#coop/link/challenge-pick";
 import { localAccountId, matchBuild, showCoopTitleMenu } from "#coop/link/lobby";
 import { COOP_SLOT_FILES, COOP_SLOT_VERSION, readCoopSlot, writeCoopSlot } from "#coop/save/coop-slot";
 import { removeCoopSlot } from "#coop/save/wave-save";
@@ -99,6 +100,38 @@ describe("Co-op: Classic or Endless (D39)", () => {
     await tick();
     expect(game.scene.ui.mode).toBe(UiMode.OPTION_SELECT);
     expect(labels()).toContain("Host a game");
+  });
+
+  it("hosts a challenge run only once the challenge screen has gone (bug board report #1, Challenge)", async () => {
+    const started: unknown[] = [];
+    openCoopChallengePick(
+      challenges => started.push(challenges),
+      () => undefined,
+    );
+    for (let i = 0; i < 50 && game.scene.ui.mode !== UiMode.CHALLENGE_SELECT; i++) {
+      await tick();
+    }
+    expect(game.scene.ui.mode).toBe(UiMode.CHALLENGE_SELECT);
+    // the switch to the message window: a fade, held open until the test lets it end. Hosting opens the join code's menu
+    // once the room is made; opened before the fade ends, the menu is swept away with the challenge screen
+    const { ui } = game.scene;
+    let shown = (): void => undefined;
+    const setMode = ui.setMode.bind(ui);
+    vi.spyOn(ui, "setMode").mockImplementation((mode, ...args) =>
+      mode === UiMode.MESSAGE
+        ? new Promise<void>(resolve => {
+            shown = () => void setMode(mode, ...args).then(resolve);
+          })
+        : setMode(mode, ...args),
+    );
+    takeCoopChallengePick()?.start();
+    await tick();
+    expect(started, "before the challenge screen has gone").toEqual([]);
+    shown();
+    for (let i = 0; i < 50 && started.length === 0; i++) {
+      await tick();
+    }
+    expect(started).toHaveLength(1);
   });
 
   it("Find a partner asks too, and waits in the queue of the kind chosen", async () => {

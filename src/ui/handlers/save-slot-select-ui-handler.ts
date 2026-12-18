@@ -460,7 +460,9 @@ export class SaveSlotSelectUiHandler extends MessageUiHandler {
         label: coopFiles.continueLabel,
         handler: () => {
           globalScene.ui.revertMode();
-          originalCallback?.(cursor);
+          // As a new game (bug board report #1): the run goes on once the save screen's fade has ended, or the join code's
+          // menu opened meanwhile is swept away with it
+          void globalScene.ui.setMode(UiMode.MESSAGE).then(() => originalCallback?.(cursor));
           return true;
         },
         keepOpen: false,
