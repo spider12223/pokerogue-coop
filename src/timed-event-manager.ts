@@ -93,7 +93,7 @@ export class TimedEventManager {
     return this.activeEvent()?.shinyCatchMultiplier ?? SHINY_CATCH_RATE_MULTIPLIER;
   }
 
-  getEventBannerFilename(): string {
+  getEventBannerKey(): string {
     return this.activeEvent()?.bannerKey ?? "";
   }
 
@@ -103,6 +103,10 @@ export class TimedEventManager {
 
   getEventBannerLangs(): string[] {
     return [...(this.activeEvent()?.availableLangs ?? [])];
+  }
+
+  getBannerBases(): number {
+    return this.activeEvent()?.bannerBases ?? 0;
   }
 
   getEventEncounters(): EventEncounter[] {

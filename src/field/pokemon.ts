@@ -851,7 +851,9 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     this.infiniteFusion = await infiniteFusionSpriteOf(this);
 
     // With everything loaded, now begin playing the animation.
-    this.playAnim();
+    if (!this.isDestroyed) {
+      this.playAnim();
+    }
 
     // update the fusion palette
     this.updateFusionPalette();
@@ -6076,7 +6078,10 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     // Trigger abilities that activate upon leaving the field
     applyAbAttrs("PreLeaveFieldAbAttr", { pokemon: this });
     this.switchOutStatus = true;
-    globalScene.triggerPokemonFormChange(this, SpeciesFormChangeActiveTrigger, true);
+    if (!destroy) {
+      // no need to change form when we're about to destroy it anyway
+      globalScene.triggerPokemonFormChange(this, SpeciesFormChangeActiveTrigger, true);
+    }
     globalScene.field.remove(this, destroy);
   }
 

@@ -170,7 +170,11 @@ const ALLOWED: Record<string, { counts: Record<string, number>; why: Why; note?:
     why: "disabled",
     note: "the clock only decides solo play: isActive() reads the run's events in co-op (D33); isAprilFoolsActive is title-screen UI",
   },
-  "src/ui/containers/event-display.ts": { counts: { "new Date": 1 }, why: "ui" },
+  "src/ui/containers/event-display.ts": {
+    counts: { randInt: 1, "new Date": 1 },
+    why: "ui",
+    note: "the title banner's background (1.12.3.2)",
+  },
   "src/ui/handlers/achvs-ui-handler.ts": { counts: { "new Date": 2 }, why: "ui" },
   "src/ui/handlers/egg-gacha-ui-handler.ts": {
     counts: { "Date.now": 2, randInt: 1 },

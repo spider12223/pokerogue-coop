@@ -5,6 +5,7 @@ import { ownerSeat, simAccount } from "#coop/sync/sim-account";
 import { allMoves } from "#data/data-lists";
 import { type Gender, getGenderSymbol } from "#data/gender";
 import type { BiomeId } from "#enums/biome-id";
+import { GameModes } from "#enums/game-modes";
 import { MoveId } from "#enums/move-id";
 import type { Nature } from "#enums/nature";
 import { PokeballType } from "#enums/pokeball";
@@ -213,6 +214,11 @@ export class SpeciesEvolutionCondition {
           return ret;
         }
         case EvoCondKey.SPECIES_CAUGHT:
+          // Daily Mode does not use account progression conditions in order to keep RNG equal
+          if (globalScene.gameMode.modeId === GameModes.DAILY) {
+            return true;
+          }
+
           return !!simAccount().getCaughtAttr(cond.speciesCaught, ownerSeat(pokemon));
         case EvoCondKey.HELD_ITEM:
           return pokemon
