@@ -24,6 +24,12 @@ export interface PatchNote {
 
 export const PATCH_NOTES: readonly PatchNote[] = [
   {
+    date: "2026-12-19",
+    new: [
+      "Updated to PokeRogue 1.12.3.2: the Winter 26 event is on until January 5, in co-op too. Shinies are twice as likely and three times as easy to catch, with winter Pokémon, a winter title theme and charms as rewards.",
+    ],
+  },
+  {
     date: "2026-12-18",
     fixed: [
       "Joining through an invite link no longer leaves the title menu drawn over the starter select.",
