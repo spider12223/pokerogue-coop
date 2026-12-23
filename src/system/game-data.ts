@@ -13,11 +13,13 @@ import { Tutorial } from "#app/tutorial";
 import { speciesEggMoves } from "#balance/egg-moves";
 import { bypassLogin, isBeta, isDev, systemSaveShortKeyMap } from "#constants/app-constants";
 import { MAX_STARTER_CANDY_COUNT } from "#constants/game-constants";
+import { coopLog } from "#coop/diagnostics/coop-log";
 import { ownAccountData } from "#coop/link/shared-collection";
 import {
   decodeSaveText,
   gameImportCatalog,
   type ImportCatalog,
+  type ImportMenu,
   importInCoopText,
   prepareSystemImport,
   type SystemImportResult,
@@ -1406,7 +1408,8 @@ export class GameData {
   }
 
   // TODO: Refactor this spaghetti monster
-  public importData(dataType: GameDataType, slotId = 0, confirmWindowXOffset?: number): void {
+  // (`menu`: co-op, the title's co-op menu, which must not take the keys while the import talks)
+  public importData(dataType: GameDataType, slotId = 0, confirmWindowXOffset?: number, menu?: ImportMenu): void {
     // Co-op: an import reloads the page, which would end the co-op session
     if (isCoop()) {
       globalScene.ui.showText(importInCoopText(), {
@@ -1475,6 +1478,8 @@ export class GameData {
     } else {
       saveFile.style.display = "none";
     }
+    // Co-op: Safari throws away an input that is not in the page while its file picker is still open, and the pick with it
+    document.body.appendChild(saveFile);
 
     saveFile.addEventListener("change", ev => {
       const overlay = document.getElementById("iosUploadOverlay");
@@ -1494,6 +1499,7 @@ export class GameData {
             });
             return;
           }
+          menu?.close();
           let valid = false;
           const dataName = i18next.t(`gameData:${toCamelCase(GameDataType[dataType])}`);
           const saveData = e.target?.result?.toString() ?? "";
@@ -1553,19 +1559,22 @@ export class GameData {
             console.error(ex);
           }
 
+          coopLog().info("import", valid ? "the file was read" : "the file was refused", {
+            type: GameDataType[dataType],
+            reason: refusal,
+          });
+
+          const endWithoutImport = () => {
+            globalScene.ui.showText("", { delay: 0 });
+            menu?.reopen();
+          };
           const displayError = (error: string) =>
-            globalScene.ui.showText(error, {
-              callback: () => globalScene.ui.showText("", { delay: 0 }),
-              callbackDelay: fixedInt(1500),
-            });
+            globalScene.ui.showText(error, { callback: endWithoutImport, callbackDelay: fixedInt(1500) });
 
           if (!valid) {
             if (refusal !== null) {
               // Longer than the usual line: it says which file to bring instead
-              return globalScene.ui.showText(refusal, {
-                callback: () => globalScene.ui.showText("", { delay: 0 }),
-                callbackDelay: fixedInt(5000),
-              });
+              return globalScene.ui.showText(refusal, { callback: endWithoutImport, callbackDelay: fixedInt(5000) });
             }
             return displayError(i18next.t("menuUiHandler:importCorrupt", { dataName }));
           }
@@ -1583,6 +1592,7 @@ export class GameData {
                 return;
               }
               localStorage.setItem(dataKey, encrypt(dataStr, bypassLogin));
+              coopLog().info("import", "saved in this browser", { type: GameDataType[dataType] });
 
               if (!bypassLogin && dataType < GameDataType.SETTINGS) {
                 updateUserInfo().then(success => {
@@ -1616,7 +1626,7 @@ export class GameData {
             },
             noHandler: () => {
               globalScene.ui.revertMode();
-              globalScene.ui.showText("", { delay: 0 });
+              endWithoutImport();
             },
             xOffset: confirmWindowXOffset,
           };

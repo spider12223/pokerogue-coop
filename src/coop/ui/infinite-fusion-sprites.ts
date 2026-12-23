@@ -335,8 +335,15 @@ function pickFolderFiles(): Promise<File[] | null> {
     const input = document.createElement("input");
     input.type = "file";
     input.webkitdirectory = true;
-    input.addEventListener("change", () => resolve(input.files === null ? null : [...input.files]), { once: true });
-    input.addEventListener("cancel", () => resolve(null), { once: true });
+    const done = (files: File[] | null): void => {
+      input.remove();
+      resolve(files);
+    };
+    input.addEventListener("change", () => done(input.files === null ? null : [...input.files]), { once: true });
+    input.addEventListener("cancel", () => done(null), { once: true });
+    // Safari throws away an input that is not in the page while its picker is still open, and the pick with it
+    input.hidden = true;
+    document.body.appendChild(input);
     input.click();
   });
 }

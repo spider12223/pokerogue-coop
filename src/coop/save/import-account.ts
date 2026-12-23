@@ -81,6 +81,16 @@ export interface SystemImportAccepted {
 
 export type SystemImportResult = SystemImportAccepted | { ok: false; reason: SystemImportRefusal };
 
+/**
+ * The co-op menu an import is opened from. It is up under the file picker (for a player who picks nothing), where it has the
+ * keys, and its entries write in the message box the import talks in: it goes once a file is chosen, and comes back when
+ * nothing is imported (bug board #13).
+ */
+export interface ImportMenu {
+  close(): void;
+  reopen(): void;
+}
+
 /** The largest dex attribute a save keeps as a number; a larger one is a decimal string (`GameData.saveSystem`) */
 const MAX_NUMBER_ATTR = 0x80000000n;
 

@@ -443,8 +443,71 @@ describe("Co-op: importing a pokerogue.net account", () => {
       await tick();
 
       expect(texts[0]).toContain("Menu > Manage Data > Export Data");
-      expect(importData).toHaveBeenCalledExactlyOnceWith(GameDataType.SYSTEM);
+      expect(importData).toHaveBeenCalledExactlyOnceWith(GameDataType.SYSTEM, 0, undefined, expect.anything());
       expect(game.scene.ui.mode).toBe(UiMode.OPTION_SELECT);
+      expect(coopMenuLabels()).toContain("Import PokéRogue data");
+    });
+
+    /** Import from the co-op menu up to the first line shown about the chosen file; `lines` are held, not typed out */
+    async function importFromCoopMenu(fileText: string) {
+      const { ui } = game.scene;
+      const lines: { text: string; done: () => void }[] = [];
+      vi.spyOn(ui, "showText").mockImplementation((text, { callback } = {}) => {
+        lines.push({ text, done: () => callback?.() });
+      });
+      const createElement = vi.spyOn(document, "createElement");
+      await ui.setMode(UiMode.TITLE, { options: [{ label: "x", handler: () => true }] });
+      showCoopTitleMenu({ onConnected: () => undefined, onCancel: () => undefined });
+      const menu = ui.getHandler() as OptionSelectUiHandler;
+      menu.setCursor(coopMenuLabels().indexOf("Import PokéRogue data"));
+      ui.processInput(Button.ACTION);
+      await vi.waitFor(() => expect(lines).toHaveLength(1));
+      lines.pop()?.done();
+      const at = createElement.mock.calls.findIndex(([tag]) => tag === "input");
+      const input = createElement.mock.results[at].value as HTMLInputElement;
+      // the menu is under the file picker, for a player who closes it without a file
+      expect(coopMenuLabels()).toContain("Host a game");
+      Object.defineProperty(input, "files", { value: [new File([fileText], "data_Guest.prsv")] });
+      input.dispatchEvent(new Event("change"));
+      await vi.waitFor(() => expect(lines).toHaveLength(1));
+      return { ui, lines };
+    }
+
+    it("keeps the file picker's input in the page: Safari throws away one that is not (bug board #13)", () => {
+      gameData.importData(GameDataType.SYSTEM);
+      gameData.importData(GameDataType.SYSTEM);
+      expect(document.querySelectorAll("#saveFile")).toHaveLength(1);
+    });
+
+    it("a key pressed while the import talks does not start a game and lose its question (bug board #13)", async () => {
+      const json = accountJson();
+      json["gameVersion"] = version;
+      const { ui, lines } = await importFromCoopMenu(exportFile(json));
+
+      ui.processInput(Button.ACTION);
+      await tick();
+      expect(lines.map(line => line.text)).toEqual([
+        i18next.t("menuUiHandler:confirmImport", { dataName: i18next.t("gameData:system") }),
+      ]);
+      lines[0].done();
+      expect(ui.mode).toBe(UiMode.CONFIRM);
+
+      // No: back to the co-op menu
+      ui.processInput(Button.CANCEL);
+      await tick();
+      expect(ui.mode).toBe(UiMode.OPTION_SELECT);
+      expect(coopMenuLabels()).toContain("Import PokéRogue data");
+    });
+
+    it("a refused file's reason stays up whatever is pressed, then the co-op menu is back (bug board #13)", async () => {
+      const { ui, lines } = await importFromCoopMenu("not a save");
+
+      ui.processInput(Button.ACTION);
+      await tick();
+      expect(lines.map(line => line.text)).toEqual([systemImportRefusalText("unreadable")]);
+      lines[0].done();
+      await tick();
+      expect(ui.mode).toBe(UiMode.OPTION_SELECT);
       expect(coopMenuLabels()).toContain("Import PokéRogue data");
     });
 

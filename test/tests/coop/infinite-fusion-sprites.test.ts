@@ -171,6 +171,20 @@ describe("Co-op: Infinite Fusion sprites (D52)", () => {
     }
   });
 
+  it("keeps the folder input in the page while its picker is open: Safari throws away one that is not (bug board #13)", async () => {
+    vi.stubGlobal("location", { ...location, hostname: "pokerogue-coop.example" });
+    const folderInput = () => document.querySelector("input[webkitdirectory], input[type=file]");
+    try {
+      const chosen = chooseFusionFolder();
+      await vi.waitFor(() => expect(folderInput()).not.toBeNull());
+      folderInput()?.dispatchEvent(new Event("cancel"));
+      expect(await chosen).toBeNull();
+      expect(folderInput()).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("asks in Downloads first, and keeps nothing when the picker is closed or the game is not in the folder (D53)", async () => {
     const picker = vi.fn().mockRejectedValueOnce(new DOMException("closed", "AbortError"));
     vi.stubGlobal("showDirectoryPicker", picker);

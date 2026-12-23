@@ -308,7 +308,8 @@ function reportFromTitle(callbacks: CoopTitleCallbacks): void {
 /**
  * "Import PokéRogue data" of the co-op menu: an account exported from pokerogue.net, so the players bring their own
  * Pokémon. The file picker opens on the key press that closes the explanation (a browser opens one only right after an input),
- * and the co-op menu comes back under it; choosing a file asks before anything is replaced (`GameData.importData`).
+ * and the co-op menu comes back under it; choosing a file closes that menu and asks before anything is replaced
+ * (`GameData.importData`).
  */
 function importFromTitle(callbacks: CoopTitleCallbacks): void {
   const { ui } = globalScene;
@@ -318,7 +319,11 @@ function importFromTitle(callbacks: CoopTitleCallbacks): void {
       coopText("importHowTo", "On pokerogue.net: Menu > Manage Data > Export Data. Then choose that file here."),
       {
         callback: () => {
-          globalScene.gameData.importData(GameDataType.SYSTEM);
+          coopLog().info("import", "choosing a file");
+          globalScene.gameData.importData(GameDataType.SYSTEM, 0, undefined, {
+            close: () => void ui.setMode(UiMode.MESSAGE),
+            reopen: () => showCoopTitleMenu(callbacks),
+          });
           showCoopTitleMenu(callbacks);
         },
         prompt: true,
