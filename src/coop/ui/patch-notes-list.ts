@@ -24,6 +24,16 @@ export interface PatchNote {
 
 export const PATCH_NOTES: readonly PatchNote[] = [
   {
+    date: "2026-12-23",
+    new: [
+      "Updated to PokeRogue 1.12.3.3: Remoraid can learn Take Heart as an egg move again, Siebold's Barbaracle has Tough Claws as it should, and the Beach has new music.",
+    ],
+    fixed: [
+      "Importing your PokeRogue save works in Safari on a Mac: the file you chose could be ignored without a word. The same goes for picking your Infinite Fusion folder.",
+      'Pressing a key right after you choose your save file no longer picks "Host a game" and drops the import.',
+    ],
+  },
+  {
     date: "2026-12-19",
     new: [
       "Updated to PokeRogue 1.12.3.2: the Winter 26 event is on until January 5, in co-op too. Shinies are twice as likely and three times as easy to catch, with winter Pokémon, a winter title theme and charms as rewards.",
