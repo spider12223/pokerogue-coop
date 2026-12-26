@@ -14,6 +14,7 @@ import { EpochChangedError } from "#coop/transport/epoch";
 import { Button } from "#enums/buttons";
 import { ModifierTier } from "#enums/modifier-tier";
 import { MysteryEncounterType } from "#enums/mystery-encounter-type";
+import { PartyUiMode } from "#enums/party-ui-mode";
 import { SpeciesId } from "#enums/species-id";
 import { Stat } from "#enums/stat";
 import { TrainerType } from "#enums/trainer-type";
@@ -201,6 +202,36 @@ describe("Co-op: Mystery Encounters in a linked run (D29)", () => {
     await partnerChooses(r, { k: "pokemon", pokemonId: theirs.id });
     await until(r, "cut the PP", () => theirs.moveset.every(move => move.getMovePp() - move.ppUsed <= 2));
   });
+
+  it.each([
+    { over: "a summary over the party", under: UiMode.PARTY, top: UiMode.SUMMARY },
+    { over: "the settings over the menu", under: UiMode.MENU, top: UiMode.SETTINGS_GENERAL },
+  ])(
+    "the host's pick closes every screen the waiting guest opened: $over (D29, bug board #15)",
+    async ({ under, top }) => {
+      const r = await encounter(MysteryEncounterType.PART_TIMER, "guest");
+      const { scene } = r.ctx.game;
+      const { ui } = scene;
+      await partnerChooses(r, { k: "option", index: 0 });
+      await until(r, "asked for the Pokémon", () => requireCoopSession().meQuestion?.k === "pokemon");
+      if (under === UiMode.PARTY) {
+        await ui.setMode(UiMode.PARTY, PartyUiMode.CHECK, -1, () => {});
+        await ui.setModeWithoutClear(UiMode.SUMMARY, own(r, "guest")[0]);
+      } else {
+        await ui.setOverlayMode(UiMode.MENU);
+        await ui.setOverlayMode(UiMode.SETTINGS_GENERAL);
+      }
+      expect(ui.mode).toBe(top);
+      const theirs = own(r, "guest")[0];
+
+      await partnerChooses(r, { k: "pokemon", pokemonId: theirs.id });
+      await until(r, "cut the PP", () => theirs.moveset.every(move => move.getMovePp() - move.ppUsed <= 2));
+
+      // one left open is drawn over everything that follows, and keeps its old answer when it is opened again (#14)
+      expect(ui.handlers[under].active).toBe(false);
+      expect(ui.handlers[top].active).toBe(false);
+    },
+  );
 
   it("a pick of a Pokémon outside the party is illegal on both (D24)", async () => {
     const r = await encounter(MysteryEncounterType.PART_TIMER, "guest");

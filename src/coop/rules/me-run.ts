@@ -217,6 +217,9 @@ export async function meDecide<K extends MeChoiceKind>(
       // offer may come over it (D17, D29)
       watcher: { offerOver: [UiMode.MESSAGE, UiMode.MYSTERY_ENCOUNTER], showText: showMeWaitingText },
     });
+    // The waiting player may have screens open over each other (View Party, then a summary). What follows closes only the
+    // top one; the rest would stay drawn over the game, and keep its old answer when next opened
+    globalScene.ui.clearScreensUnder();
     return payload;
   } finally {
     if (session.meQuestion === question) {
