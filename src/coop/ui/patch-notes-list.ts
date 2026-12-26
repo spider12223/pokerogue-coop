@@ -24,6 +24,12 @@ export interface PatchNote {
 
 export const PATCH_NOTES: readonly PatchNote[] = [
   {
+    date: "2026-12-26",
+    fixed: [
+      "Looking at your team or the settings while your partner chooses in a mystery encounter no longer gets you stuck: the team screen could stay drawn over the next battle, or lock the reward screen so that no button worked.",
+    ],
+  },
+  {
     date: "2026-12-23",
     new: [
       "Updated to PokeRogue 1.12.3.3: Remoraid can learn Take Heart as an egg move again, Siebold's Barbaracle has Tough Claws as it should, and the Beach has new music.",
