@@ -24,6 +24,12 @@ export interface PatchNote {
 
 export const PATCH_NOTES: readonly PatchNote[] = [
   {
+    date: "2026-12-28",
+    fixed: [
+      'Pressing Space or Enter while you play no longer opens the bug page or the chat: the "Report a problem" and Chat buttons could take the keyboard after Tab or a right click (reported on the bug board).',
+    ],
+  },
+  {
     date: "2026-12-26",
     fixed: [
       "Looking at your team or the settings while your partner chooses in a mystery encounter no longer gets you stuck: the team screen could stay drawn over the next battle, or lock the reward screen so that no button worked.",
