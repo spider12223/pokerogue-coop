@@ -6,6 +6,7 @@
 
 import { gameSnapshot } from "#coop/diagnostics/coop-diagnostics";
 import { coopLog } from "#coop/diagnostics/coop-log";
+import { onPageButton } from "#coop/ui/page-button";
 import { coopText } from "#coop/ui/text";
 
 /**
@@ -118,9 +119,7 @@ function install(button: HTMLElement): void {
   installed = true;
   const label = coopText("reportButton", "Report a problem");
   button.textContent = label;
-  button.addEventListener("click", () => {
-    // The game's keys go to the page: a focused button would take the next Enter for itself
-    button.blur();
+  onPageButton(button, () => {
     void askAndReport().then(result => {
       if (result === null) {
         return;

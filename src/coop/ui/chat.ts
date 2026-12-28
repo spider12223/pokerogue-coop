@@ -12,6 +12,7 @@ import type { CoopLink } from "#coop/link/link";
 import type { Seat } from "#coop/protocol";
 import { CHAT_MAX, cleanChat, filterChat } from "#coop/ui/chat-text";
 import { type Draggable, makeDraggable } from "#coop/ui/draggable";
+import { onPageButton } from "#coop/ui/page-button";
 import { playerColorHex } from "#coop/ui/player-colors";
 import { coopText } from "#coop/ui/text";
 import { Button } from "#enums/buttons";
@@ -177,14 +178,6 @@ function keepKeysFromGame(panel: HTMLElement): void {
   });
 }
 
-/** The toggle must not keep the focus: the next Enter or Space is the game's */
-function onClick(button: HTMLButtonElement, action: () => void): void {
-  button.addEventListener("click", () => {
-    button.blur();
-    action();
-  });
-}
-
 /** A field the player types in (the chat's line, the game's own forms): its keys are letters, not the chat key */
 function isTyping(target: EventTarget | null): boolean {
   return (
@@ -321,7 +314,7 @@ function build(): Parts {
   });
   window.addEventListener("keydown", onChatKey, true);
   window.addEventListener("keyup", onChatKey, true);
-  onClick(toggle, () => setOpen(!(chat?.open ?? false)));
+  onPageButton(toggle, () => setOpen(!(chat?.open ?? false)));
   // The player drags the box by its title bar or its button anywhere on the screen; this browser keeps the spot. It is
   // laid out from the right: its right edge stays where it was dropped when it opens
   head.title = coopText("chatMoveHint", "Drag to move · double-click to put it back");
