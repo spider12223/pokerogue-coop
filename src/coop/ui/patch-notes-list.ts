@@ -24,6 +24,13 @@ export interface PatchNote {
 
 export const PATCH_NOTES: readonly PatchNote[] = [
   {
+    date: "2026-12-30",
+    fixed: [
+      'On phones and tablets, the "Report a problem" button no longer covers the D-pad while you pick your starters: pressing Down could open the bug page.',
+      "On phones and tablets, the emote and ping buttons are small now: they covered each other, the Chat button and your money in battles.",
+    ],
+  },
+  {
     date: "2026-12-28",
     fixed: [
       'Pressing Space or Enter while you play no longer opens the bug page or the chat: the "Report a problem" and Chat buttons could take the keyboard after Tab or a right click (reported on the bug board).',
