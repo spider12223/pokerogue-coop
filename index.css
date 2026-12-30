@@ -558,6 +558,9 @@ a {
   top: 8px;
   right: 8px;
   z-index: 4;
+  /* (.apad-circle comes after .apad-small, and would make them as big as A and B: over each other and the chat button) */
+  width: var(--small-control-size);
+  height: var(--small-control-size);
 }
 
 #coopPingTouch {
@@ -598,6 +601,20 @@ a {
 #touchControls[data-ui-mode="STARTER_SELECT"] ~ #coopReport {
   top: auto;
   bottom: 6px;
+}
+
+/* ... but on a touch screen the D-pad is there: right of it (two --controls-size wide), or below the game's picture */
+@media (orientation: landscape) {
+  #touchControls.visible[data-ui-mode="STARTER_SELECT"] ~ #coopReport {
+    left: calc(1rem + 40vh + 12px);
+  }
+}
+
+@media (orientation: portrait) {
+  #touchControls.visible[data-ui-mode="STARTER_SELECT"] ~ #coopReport {
+    top: calc(env(safe-area-inset-top, 0px) + 100vw * 9 / 16 + 6px);
+    bottom: auto;
+  }
 }
 
 /*

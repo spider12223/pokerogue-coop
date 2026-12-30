@@ -6,7 +6,14 @@
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { type Browser, type BrowserContext, expect, type Page, test } from "@playwright/test";
+import {
+  type Browser,
+  type BrowserContext,
+  type BrowserContextOptions,
+  expect,
+  type Page,
+  test,
+} from "@playwright/test";
 import { type RelayServer, startRelayServer } from "../../coop-server/src/relay-server.ts";
 
 /**
@@ -89,9 +96,14 @@ export interface Client {
 /**
  * A browser context with the settings a player would have saved. `fast` is the fastest local-only set (game speed, no
  * animations, no exp or hp bar animations): none of them is pinned in co-op, so they must not matter to the run (D5).
+ * `options` are Playwright's own, for example a phone's screen.
  */
-export async function newClientContext(browser: Browser, fast = false): Promise<BrowserContext> {
-  const context = await browser.newContext();
+export async function newClientContext(
+  browser: Browser,
+  fast = false,
+  options: BrowserContextOptions = {},
+): Promise<BrowserContext> {
+  const context = await browser.newContext(options);
   await context.addInitScript(
     ({ version, gender, fastSettings }) => {
       if (localStorage.getItem("settings") === null) {
